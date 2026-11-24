@@ -22,10 +22,14 @@ import 'widgets/common/unread_notifications_modal.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final pushService = PushNotificationService();
-  await pushService.initializeFirebaseOnly();
-
+  // Paint the first frame immediately; everything else starts in the background.
   runApp(const LivinkeyApp());
+
+  // Wake the server up while the splash screen is showing (hosting may be asleep).
+  ApiService.warmUp();
+
+  // Firebase is only needed after login, so it must not block the first frame.
+  PushNotificationService().initializeFirebaseOnly();
   DeepLinkService().init();
 }
 

@@ -11,6 +11,20 @@ import '../models/auth_models.dart';
 import 'session_manager.dart';
 
 class ApiService {
+  /// Fire-and-forget: wakes the API server / database while the splash screen
+  /// plays so the first real request is not the one that pays for a cold start.
+  static void warmUp() {
+    try {
+      final d = Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 20),
+      ));
+      final root = kApiBaseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+      d.get('$root/health').catchError((_) => Response(requestOptions: RequestOptions()));
+      d.get('$kApiBaseUrl/public/pgs').catchError((_) => Response(requestOptions: RequestOptions()));
+    } catch (_) {}
+  }
+
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
   ApiService._internal();
@@ -1411,6 +1425,72 @@ class ApiService {
         'success': false,
         'message': 'Something went wrong. Please try again.'
       };
+    }
+  }
+
+  /// Downloads the authenticated tenant's own document THROUGH the API.
+  /// The backend checks ownership and streams the real file (PDF / image) with the right
+  /// Content-Type, so the app never has to open the raw storage (Cloudinary) link - which fails
+  /// for PDFs (ERR_INVALID_RESPONSE).
+  /// Returns { success, bytes (Uint8List), filename, contentType } or { success:false, message }.
+  Future<Map<String, dynamic>> downloadMyDocumentFile(dynamic documentId) async {
+    try {
+      final response = await _dio.get(
+        '/documents/$documentId/download',
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Accept': '*/*'},
+          receiveTimeout: const Duration(seconds: 90),
+          validateStatus: (status) => status != null && status >= 200 && status < 300,
+        ),
+      );
+      final raw = response.data;
+      final bytes = raw is Uint8List ? raw : Uint8List.fromList(List<int>.from(raw as List));
+      if (bytes.isEmpty) {
+        return {'success': false, 'message': 'The document is empty. Please ask the office to check it.'};
+      }
+      final contentType = (response.headers.value('content-type') ?? '').toLowerCase();
+      // A JSON body here is an error message, not a file.
+      if (contentType.contains('application/json')) {
+        try {
+          final map = jsonDecode(utf8.decode(bytes));
+          if (map is Map) return Map<String, dynamic>.from(map);
+        } catch (_) {}
+        return {'success': false, 'message': 'Could not download the document. Please try again.'};
+      }
+
+      final disposition = response.headers.value('content-disposition') ?? '';
+      String filename = '';
+      final star = RegExp(r"filename\*=UTF-8''([^;]+)", caseSensitive: false).firstMatch(disposition);
+      if (star != null) {
+        try { filename = Uri.decodeComponent(star.group(1)!.trim()); } catch (_) {}
+      }
+      if (filename.isEmpty) {
+        final plain = RegExp(r'filename="?([^";]+)"?', caseSensitive: false).firstMatch(disposition);
+        if (plain != null) filename = plain.group(1)!.trim();
+      }
+      if (filename.isEmpty) {
+        final ext = contentType.contains('pdf') ? 'pdf' : (contentType.contains('png') ? 'png' : 'jpg');
+        filename = 'document_$documentId.$ext';
+      }
+      return {'success': true, 'bytes': bytes, 'filename': filename, 'contentType': contentType};
+    } on DioException catch (e) {
+      try {
+        final data = e.response?.data;
+        if (data is List<int> && data.isNotEmpty) {
+          final map = jsonDecode(utf8.decode(data));
+          if (map is Map && map['message'] != null) return Map<String, dynamic>.from(map);
+        }
+      } catch (_) {}
+      final status = e.response?.statusCode;
+      if (status == 403) return {'success': false, 'message': 'You can only download your own documents.'};
+      if (status == 404) return {'success': false, 'message': 'Document not found.'};
+      if (status != null && status >= 500) {
+        return {'success': false, 'message': 'The file could not be retrieved right now. Please try again, or contact the office.'};
+      }
+      return {'success': false, 'message': 'You appear to be offline. Check your connection and try again.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Something went wrong. Please try again.'};
     }
   }
 

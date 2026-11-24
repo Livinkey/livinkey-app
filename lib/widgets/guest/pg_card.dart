@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../utils/constants.dart';
 import '../../models/pg_model.dart';
 import 'offer_widgets.dart';
+import '../../utils/helpers.dart';
 
 class PgCard extends StatefulWidget {
   final PgModel pg;
@@ -63,7 +64,8 @@ class _PgCardState extends State<PgCard> {
                   ),
                   child: pg.coverImage != null
                       ? Image.network(
-                          pg.coverImage!,
+                          optimizedImageUrl(pg.coverImage!, width: 600),
+                          cacheWidth: 600,
                           height: 120,
                           width: double.infinity,
                           fit: BoxFit.cover,

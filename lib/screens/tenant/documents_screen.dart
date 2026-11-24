@@ -7,13 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../utils/constants.dart';
 import '../../utils/helpers.dart';
 import '../../services/api_service.dart';
+import '../../services/document_opener.dart';
 import '../../services/app_events.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/common/snackbar_helper.dart';
@@ -554,45 +554,14 @@ class _DocumentsScreenState extends State<DocumentsScreen>
   }
 
 
-  Future<bool> _openDocumentUrl(String? url) async {
-    if (url == null || url.isEmpty) {
-      if (mounted) {
-        SnackbarHelper.showError(context, 'Document URL not available');
-      }
-      return false;
-    }
-    try {
-      final uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-        return true;
-      }
-      if (mounted) {
-        SnackbarHelper.showError(context, 'Could not open document');
-      }
-      return false;
-    } catch (e) {
-      if (mounted) {
-        SnackbarHelper.showError(context, 'Could not open document');
-      }
-      return false;
-    }
-  }
-
-  /// Prefer dedicated backend download endpoint; fall back to stored document_url.
+  /// Downloads through the API (ownership checked by the server) and opens the real file.
+  /// Never opens the raw storage link: for PDFs it fails with ERR_INVALID_RESPONSE.
   Future<bool> _downloadDocument(Map<String, dynamic> doc) async {
-    final documentId = doc['id'];
-    final fallbackUrl = doc['document_url']?.toString();
-
-    if (documentId != null) {
-      final result = await _api.downloadMyDocument(documentId);
-      if (result['success'] == true && result['url'] != null) {
-        return _openDocumentUrl(result['url']?.toString());
-      }
-      // Fall back to direct URL if endpoint fails (e.g. redirect handling)
+    final result = await DocumentOpener.open(_api, doc);
+    if (!result.ok && mounted) {
+      SnackbarHelper.showError(context, result.message ?? 'Could not open document');
     }
-
-    return _openDocumentUrl(fallbackUrl);
+    return result.ok;
   }
 
   void _showDocumentPreview(Map<String, dynamic> doc) {

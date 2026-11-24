@@ -106,7 +106,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
     final futures = _allPgs.asMap().entries.map((entry) async {
       final index = entry.key;
       final pg = entry.value;
-      if (pg.floors.isNotEmpty) return;
+      if (pg.floors.isNotEmpty || pg.vacantRooms != null) return; // server already sent the count
       try {
         final response = await _api.getPublicPGDetails(pg.id);
         if (response['success'] == true && response['data'] != null) {

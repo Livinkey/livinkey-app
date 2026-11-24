@@ -140,6 +140,7 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() => _isLoading = true);
     
     try {
+      final adsFuture = _api.getLivinkeyAds();
       final response = await _api.getTenantHome();
       
       if (response['success'] == true && response['data'] != null) {
@@ -194,13 +195,14 @@ class _HomeScreenState extends State<HomeScreen>
         _maintenanceInProgress = _safeToInt(maintenance['in_progress']);
         _maintenanceCompleted = _safeToInt(maintenance['completed']);
 
-        final adsResponse = await _api.getLivinkeyAds();
+        final adsResponse = await adsFuture;
         if (adsResponse['success'] == true) {
           final rawAds = adsResponse['data'];
           _ads = rawAds is List ? rawAds.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
         }
 
-        await NotificationService().refresh(isTenant: true);
+        // Badge refresh runs in the background; the dashboard must not wait for it.
+        NotificationService().refresh(isTenant: true).catchError((_) {});
         
         _hasLoadedOnce = true;
       } else {
@@ -238,6 +240,7 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() => _isRefreshing = true);
     
     try {
+      final adsFuture = _api.getLivinkeyAds();
       final response = await _api.getTenantHome();
       
       if (response['success'] == true && response['data'] != null) {
@@ -285,13 +288,14 @@ class _HomeScreenState extends State<HomeScreen>
         _maintenanceInProgress = _safeToInt(maintenance['in_progress']);
         _maintenanceCompleted = _safeToInt(maintenance['completed']);
 
-        final adsResponse = await _api.getLivinkeyAds();
+        final adsResponse = await adsFuture;
         if (adsResponse['success'] == true) {
           final rawAds = adsResponse['data'];
           _ads = rawAds is List ? rawAds.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
         }
 
-        await NotificationService().refresh(isTenant: true);
+        // Badge refresh runs in the background; the dashboard must not wait for it.
+        NotificationService().refresh(isTenant: true).catchError((_) {});
         
         _hasLoadedOnce = true;
         
@@ -991,7 +995,7 @@ class _TenantAdSlideCard extends StatelessWidget {
                       // A neutral background fills any letterboxing without cropping the ad.
                       const ColoredBox(color: Color(0xFF0B100E)),
                       Image.network(
-                        slide.imageUrl,
+                        optimizedImageUrl(slide.imageUrl, width: 1000),
                         fit: BoxFit.contain,
                         alignment: Alignment.center,
                         filterQuality: FilterQuality.medium,

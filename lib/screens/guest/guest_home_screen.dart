@@ -85,8 +85,11 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
+      // Fire every request at once instead of one after another.
+      final dashFuture = _api.getGuestDashboard();
+      final pgsFuture = _api.getPublicPGs();
       try {
-        final dashRes = await _api.getGuestDashboard();
+        final dashRes = await dashFuture;
         
         if (dashRes['success'] == true) {
           final data = dashRes['data'];
@@ -121,7 +124,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
       }
 
       try {
-        final pgsRes = await _api.getPublicPGs();
+        final pgsRes = await pgsFuture;
         
         if (pgsRes['success'] == true && pgsRes['data'] != null) {
           final data = pgsRes['data'];
@@ -136,7 +139,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
             
             _applyFilter();
             // Enrich with floors so vacant = completely empty rooms only
-            await _enrichPgsWithEmptyRooms();
+            _enrichPgsWithEmptyRooms(); // background; list is already visible
           } else {
             if (data is Map<String, dynamic> && data['data'] is List) {
               final innerData = data['data'] as List;
@@ -146,7 +149,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                 _totalPGs = _allPgs.length;
               }
               _applyFilter();
-              await _enrichPgsWithEmptyRooms();
+              _enrichPgsWithEmptyRooms(); // background; list is already visible
             } else {
               _allPgs = [];
               _filteredPgs = [];
@@ -167,10 +170,8 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
         _totalPGs = 0;
       }
 
-      try {
-        await NotificationService().refresh(isTenant: _isTenantViewingAsGuest);
-      } catch (notifError) {
-      }
+      // Notifications must not hold up the PG list.
+      NotificationService().refresh(isTenant: _isTenantViewingAsGuest).catchError((_) {});
       
       if (_allPgs.isEmpty && _totalPGs == 0) {
         SnackbarHelper.showWarning(context, 'No PGs available at the moment. Please try again later.');
@@ -204,7 +205,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
     final futures = _allPgs.asMap().entries.map((entry) async {
       final index = entry.key;
       final pg = entry.value;
-      if (pg.floors.isNotEmpty) return;
+      if (pg.floors.isNotEmpty || pg.vacantRooms != null) return; // server already sent the count
       try {
         final response = await _api.getPublicPGDetails(pg.id);
         if (response['success'] == true && response['data'] != null) {

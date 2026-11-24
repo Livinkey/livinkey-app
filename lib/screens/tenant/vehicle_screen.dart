@@ -2,10 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../utils/constants.dart';
 import '../../services/api_service.dart';
+import '../../services/document_opener.dart';
 import '../../widgets/common/snackbar_helper.dart';
 import '../../widgets/common/loading_indicator.dart';
 
@@ -194,20 +194,10 @@ class _VehicleScreenState extends State<VehicleScreen> {
   }
 
   Future<void> _viewOrDownload(Map<String, dynamic> doc) async {
-    final url = doc['document_url']?.toString();
-    if (url == null || url.isEmpty) {
-      SnackbarHelper.showError(context, 'No file URL');
-      return;
-    }
-    final uri = Uri.tryParse(url);
-    if (uri == null) {
-      SnackbarHelper.showError(context, 'Invalid URL');
-      return;
-    }
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) SnackbarHelper.showError(context, 'Could not open file');
+    // Goes through the API so PDFs open correctly (the raw storage link fails for PDFs).
+    final result = await DocumentOpener.open(_api, doc);
+    if (!result.ok && mounted) {
+      SnackbarHelper.showError(context, result.message ?? 'Could not open file');
     }
   }
 

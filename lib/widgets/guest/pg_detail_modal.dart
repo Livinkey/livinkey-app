@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../utils/helpers.dart';
 import '../../utils/constants.dart';
 import '../../models/pg_model.dart';
 import 'offer_widgets.dart';
@@ -756,7 +757,7 @@ class _PgDetailModalState extends State<PgDetailModal> {
               itemCount: images.length,
               itemBuilder: (context, index) {
                 return Image.network(
-                  images[index],
+                  optimizedImageUrl(images[index], width: 1000),
                   fit: BoxFit.cover,
                   width: double.infinity,
                   errorBuilder: (context, error, stackTrace) {

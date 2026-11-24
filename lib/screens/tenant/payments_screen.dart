@@ -172,6 +172,7 @@ class _PaymentsScreenState extends State<PaymentsScreen>
     if (!mounted) return;
     if (!silent) setState(() => _isLoading = true);
     try {
+      final historyFuture = _api.getPaymentHistory(); // runs alongside the bill request
       final billResponse = await _api.getCurrentBill();
       if (billResponse['success'] == true && billResponse['data'] != null) {
         final billData = billResponse['data']['bill'];
@@ -194,13 +195,13 @@ class _PaymentsScreenState extends State<PaymentsScreen>
         _currentBill = null;
       }
 
-      final historyResponse = await _api.getPaymentHistory();
+      final historyResponse = await historyFuture;
       if (historyResponse['success'] && historyResponse['data'] != null) {
         _paymentHistory = PaymentHistory.fromJson(historyResponse['data']);
       }
 
       if (mounted) {
-        await NotificationService().refresh(isTenant: true);
+        NotificationService().refresh(isTenant: true).catchError((_) {});
       }
     } catch (e) {
       if (mounted && !silent) {

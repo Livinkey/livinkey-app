@@ -37,3 +37,14 @@ void hapticFeedback() {
 void hapticSelection() {
   HapticFeedback.selectionClick();
 }
+
+/// Serves Cloudinary images resized + compressed (WebP/AVIF where supported) so
+/// lists and cards download a few KB instead of multi-MB originals.
+String optimizedImageUrl(String url, {int width = 800}) {
+  const marker = '/image/upload/';
+  final i = url.indexOf(marker);
+  if (!url.contains('res.cloudinary.com') || i < 0) return url;
+  final rest = url.substring(i + marker.length);
+  if (rest.startsWith('f_auto') || rest.startsWith('q_auto') || rest.startsWith('w_')) return url;
+  return '${url.substring(0, i + marker.length)}f_auto,q_auto,w_$width,c_limit/$rest';
+}
