@@ -1,0 +1,29 @@
+LIVINKEY iOS REPAIR NOTES
+
+Changes made:
+- Restored the missing ios/Runner.xcodeproj/project.pbxproj using a Flutter iOS Runner project template and set bundle ID to com.livinkey.app.
+- Added ios/Runner/Info.plist with Livinkey display name, camera/photo permissions, remote-notification background mode, livinkey:// deep-link scheme, and UPI app query schemes.
+- Added iOS 15.0 as the minimum deployment target and aligned CocoaPods post-install build settings.
+- Added Flutter AppFrameworkInfo.plist.
+- Removed sample Firebase project and sample app references from the Xcode project.
+- Fixed the Firebase background notification handler so Android channel creation is Android-only and iOS data notifications use DarwinNotificationDetails.
+- Disabled unsupported critical-alert / CarPlay permission requests.
+- Clarified that device type is detected at runtime in ApiService rather than relying on the unused Android-only constant.
+
+Important external setup still required:
+- Add your own Firebase Console iOS app's GoogleService-Info.plist at ios/Runner/GoogleService-Info.plist.
+- Enable Push Notifications and Background Modes > Remote notifications for the iOS Runner target and the matching Apple App ID.
+- Select an Apple development/distribution team and provisioning profile in Xcode.
+- Run flutter pub get and pod install on a Mac, then build and test on a real iPhone.
+
+Validation limitation:
+This environment does not have Flutter, Xcode, CocoaPods, or an iOS signing environment. The source/configuration was inspected and repaired, but a successful Xcode build and real-device validation cannot honestly be claimed here.
+
+
+Follow-up compatibility repair (2026-11-29):
+- Updated font_awesome_flutter constraint from ^10.7.0 to ^11.0.0 to support Flutter SDKs where IconData is final.
+- Migrated Font Awesome icon helper parameters to FaIconData and renderers to FaIcon.
+- Replaced the mixed Material email icon in Font Awesome-only helper methods with FontAwesomeIcons.envelope.
+- Updated the Xcode development team setting to the Team ID reported by the user's successful signing step (93CKD5S7SD).
+
+After extracting this ZIP on the Mac, run `flutter pub get` so pubspec.lock is regenerated for font_awesome_flutter 11.x, then `cd ios && pod install && cd .. && flutter run`.

@@ -264,7 +264,7 @@ class GuestDrawer extends StatelessWidget {
   }
 
   Widget _buildContactOption({
-    required IconData icon,
+    required FaIconData icon,
     required Color color,
     required String title,
     required String subtitle,
@@ -292,7 +292,7 @@ class GuestDrawer extends StatelessWidget {
                 color: color.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: FaIcon(icon, color: color, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(

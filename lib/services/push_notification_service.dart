@@ -107,10 +107,10 @@ class PushNotificationService {
   Future<void> _requestPermissions() async {
     final settings = await _fcm.requestPermission(
       alert: true,
-      announcement: true,
+      announcement: false,
       badge: true,
-      carPlay: true,
-      criticalAlert: true,
+      carPlay: false,
+      criticalAlert: false,
       provisional: false,
       sound: true,
     );
@@ -467,20 +467,22 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     const InitializationSettings(android: androidSettings, iOS: iosSettings),
   );
 
-  // Ensure channel exists (critical for device notification drawer on Android 8+)
-  const channel = AndroidNotificationChannel(
-    'livinkey_channel',
-    'Livinkey Notifications',
-    description: 'Notifications from Livinkey',
-    importance: Importance.max,
-    playSound: true,
-    enableVibration: true,
-    showBadge: true,
-  );
-  await localNotifications
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(channel);
+  // Android requires a notification channel; iOS uses the system notification center.
+  if (Platform.isAndroid) {
+    const channel = AndroidNotificationChannel(
+      'livinkey_channel',
+      'Livinkey Notifications',
+      description: 'Notifications from Livinkey',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      showBadge: true,
+    );
+    await localNotifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
 
   if (message.notification != null) {
     return;
@@ -498,7 +500,16 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     color: Color(0xFF92C24A),
   );
 
-  const details = NotificationDetails(android: androidDetails);
+  const iosDetails = DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+    sound: 'default',
+  );
+  final details = NotificationDetails(
+    android: Platform.isAndroid ? androidDetails : null,
+    iOS: Platform.isIOS ? iosDetails : null,
+  );
 
   final title =
       message.data['title']?.toString() ?? 'Livinkey';

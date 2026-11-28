@@ -1127,7 +1127,7 @@ class _PaymentsScreenState extends State<PaymentsScreen>
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366), size: 18),
+                  FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366), size: 18),
                   SizedBox(width: 8),
                   Text('98783 83497', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
                 ],

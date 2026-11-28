@@ -53,3 +53,43 @@ assets/images/         # logos (receipt_logo.jpg is used on the paper receipt)
 flutter analyze
 flutter test
 ```
+
+
+## iOS setup (required once on a Mac)
+
+This repository now includes a complete Runner Xcode project, iOS app Info.plist,
+iOS 15 minimum deployment target, camera/photo-library usage descriptions,
+the `livinkey://` URL scheme, and UPI app query schemes.
+
+1. Install the Flutter SDK (Dart 3.10.4 or compatible) and Xcode with command-line tools.
+2. From the project root run:
+   ```bash
+   flutter clean
+   flutter pub get
+   cd ios
+   pod install
+   cd ..
+   ```
+3. In Firebase Console, register an iOS app with bundle ID `com.livinkey.app`.
+   Download its real `GoogleService-Info.plist` and place it at
+   `ios/Runner/GoogleService-Info.plist`. Do not use a plist from Android or
+   another Firebase app. The file is intentionally not included because it
+   contains project-specific Firebase identifiers.
+4. In Xcode open `ios/Runner.xcworkspace` (not the `.xcodeproj`), select the
+   Runner target, choose your Apple development team, and enable Push
+   Notifications plus Background Modes > Remote notifications. Ensure the
+   matching App ID has Push Notifications enabled in the Apple Developer portal.
+5. Run on a physical iPhone. Test login, camera, photo picker, document/file
+   selection, downloads, UPI handoff, deep links, and push notifications.
+6. For a release archive, use a valid Apple distribution signing profile and
+   `flutter build ipa --release`.
+
+Firebase push notifications cannot work until the real iOS
+`GoogleService-Info.plist`, APNs configuration, and Apple push capability are
+added. This package cannot include your Apple signing identity or Firebase
+project credentials. A Mac with Xcode is required to perform the final iOS
+build and device test.
+
+
+## iOS dependency update
+After extracting this project, run `flutter pub get` to resolve the updated Font Awesome 11 dependency, then run `cd ios && pod install && cd .. && flutter run`. Select your own Apple development team in Xcode Signing & Capabilities if your team differs.

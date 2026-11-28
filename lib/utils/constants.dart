@@ -45,4 +45,4 @@ const String kStorageUser = 'lk_user';
 const String kStorageRole = 'lk_role';
 
 // Device type
-const String kDeviceType = 'android'; // Will be overridden by platform detection
+// Device type is detected at runtime with Platform.isIOS / Platform.isAndroid in ApiService.
