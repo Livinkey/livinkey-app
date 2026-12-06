@@ -631,12 +631,135 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
     final List<String> issueTypes = ['Electrician', 'Plumber', 'Carpenter', 'RO', 'AC', 'WiFi', 'Cleaning', 'C-Form', 'Check-out', 'Others'];
     String selectedType = issueTypes.first;
 
+    // ---- slot availability: at most [slotLimit] requests per service type per date ----
+    final Map<String, int> slotBooked = {}; // 'YYYY-MM-DD' -> booked count
+    int slotLimit = 3;
+    String? slotsFor;
+    bool slotsLoading = false;
+    bool slotsFailed = false;
+    int slotToken = 0;
+
+    String isoOf(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    bool isFull(DateTime d) => (slotBooked[isoOf(d)] ?? 0) >= slotLimit;
+    DateTime? firstFreeDate() {
+      final today = DateTime.now();
+      for (int i = 0; i < 120; i++) {
+        final d = DateTime(today.year, today.month, today.day).add(Duration(days: i));
+        if (!isFull(d)) return d;
+      }
+      return null;
+    }
+
+    void ensureSlots(StateSetter setModalState, TextEditingController dateCtl) {
+      if (slotsFor == selectedType) return;
+      slotsFor = selectedType;
+      slotsLoading = true;
+      slotsFailed = false;
+      final token = ++slotToken;
+      final type = selectedType;
+      Future.microtask(() async {
+        final res = await _api.getMaintenanceAvailability(type);
+        if (token != slotToken || !mounted) return;
+        slotBooked.clear();
+        if (res['success'] == true && res['data'] is Map) {
+          final data = Map<String, dynamic>.from(res['data'] as Map);
+          slotLimit = ((data['limit'] ?? 3) as num).toInt();
+          final dates = data['dates'];
+          if (dates is Map) {
+            dates.forEach((k, v) {
+              if (v is Map) slotBooked[k.toString()] = ((v['booked'] ?? 0) as num).toInt();
+            });
+          }
+          slotsFailed = false;
+        } else {
+          slotsFailed = true; // the server still enforces the limit when submitting
+        }
+        slotsLoading = false;
+        // a date picked earlier may have just become full for this service type
+        final picked = DateTime.tryParse(dateCtl.text.trim());
+        if (picked != null && isFull(picked)) {
+          dateCtl.clear();
+          SnackbarHelper.showError(context, 'All $slotLimit $type slots on that date are booked. Please choose another date.');
+        }
+        try {
+          setModalState(() {});
+        } catch (_) {}
+      });
+    }
+
+    Widget slotStrip(StateSetter setModalState, TextEditingController dateCtl) {
+      if (slotsLoading) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kLivinkeyGreen)),
+            const SizedBox(width: 10),
+            Text('Checking available dates…', style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12.5)),
+          ]),
+        );
+      }
+      if (slotsFailed) return const SizedBox.shrink();
+      final today = DateTime.now();
+      final days = List.generate(14, (i) => DateTime(today.year, today.month, today.day).add(Duration(days: i)));
+      const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const mn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Slots for $selectedType (max $slotLimit per day)',
+              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 74,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: days.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final d = days[i];
+                final booked = slotBooked[isoOf(d)] ?? 0;
+                final left = slotLimit - booked;
+                final full = left <= 0;
+                final selected = dateCtl.text.trim() == isoOf(d);
+                final Color tone = full ? const Color(0xFFE5484D) : (left == 1 ? const Color(0xFFF5A524) : kLivinkeyGreen);
+                return GestureDetector(
+                  onTap: full
+                      ? () => SnackbarHelper.showError(context, 'All $slotLimit $selectedType slots on ${d.day} ${mn[d.month - 1]} are booked. Please pick another day.')
+                      : () => setModalState(() => dateCtl.text = isoOf(d)),
+                  child: Container(
+                    width: 62,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: selected ? kLivinkeyGreen.withOpacity(0.18) : Colors.white.withOpacity(full ? 0.02 : 0.05),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: selected ? kLivinkeyGreen : Colors.white.withOpacity(0.08), width: selected ? 1.6 : 1),
+                    ),
+                    child: Opacity(
+                      opacity: full ? 0.55 : 1,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text(wd[d.weekday - 1], style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11)),
+                        Text('${d.day} ${mn[d.month - 1]}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                        const SizedBox(height: 3),
+                        Text(full ? 'Full' : (left == 1 ? '1 left' : 'Open'),
+                            style: TextStyle(color: tone, fontSize: 11, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ]),
+      );
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
+          ensureSlots(setModalState, dateController);
           return DraggableScrollableSheet(
             initialChildSize: 0.92,
             minChildSize: 0.6,
@@ -714,7 +837,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                                 return DropdownMenuItem(value: type, child: Text(type));
                               }).toList(),
                               onChanged: (value) {
-                                if (value != null) setModalState(() => selectedType = value);
+                                if (value != null) setModalState(() => selectedType = value); // slots reload for the new type
                               },
                             ),
                           ),
@@ -767,11 +890,19 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                               style: const TextStyle(color: Colors.white),
                               readOnly: true,
                               onTap: () async {
+                                final firstFree = firstFreeDate();
+                                if (firstFree == null) {
+                                  SnackbarHelper.showError(context, 'No $selectedType slots are open in the next 4 months. Please contact the Livinkey team.');
+                                  return;
+                                }
+                                final already = DateTime.tryParse(dateController.text.trim());
                                 final date = await showDatePicker(
                                   context: context,
-                                  initialDate: DateTime.now(),
+                                  initialDate: (already != null && !isFull(already) && !already.isBefore(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day))) ? already : firstFree,
                                   firstDate: DateTime.now(),
                                   lastDate: DateTime.now().add(const Duration(days: 90)),
+                                  selectableDayPredicate: (d) => !isFull(d),
+                                  helpText: 'SELECT SERVICE DATE · FULL DAYS ARE GREYED OUT',
                                   builder: (context, child) {
                                     return Theme(
                                       data: Theme.of(context).copyWith(
@@ -809,6 +940,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                               ),
                             ),
                           ),
+                          slotStrip(setModalState, dateController),
                           const SizedBox(height: 12),
 
                           Container(
@@ -1028,6 +1160,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                                     await _loadMaintenanceData();
                                   } else {
                                     SnackbarHelper.showError(context, response['message'] ?? 'Failed to submit request');
+                                    if (response['code'] == 'SLOT_FULL') {
+                                      // someone took the last slot a moment ago: refresh and ask for another day
+                                      dateController.clear();
+                                      slotsFor = null;
+                                      setModalState(() {});
+                                    }
                                   }
                                 } catch (e) {
                                   if (context.mounted) {

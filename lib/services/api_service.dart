@@ -1175,6 +1175,47 @@ class ApiService {
     }
   }
 
+  // ============ STORIES ============
+
+  Future<Map<String, dynamic>> getStoriesFeed() async {
+    try {
+      final response = await _dio.get('/stories/feed');
+      return response.data;
+    } on DioException catch (e) {
+      if (e.response != null && e.response!.data != null) {
+        return e.response!.data;
+      }
+      return {'success': false, 'message': 'You appear to be offline. Check your connection and try again.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Something went wrong. Please try again.'};
+    }
+  }
+
+  Future<void> markStoryViewed(int storyId) async {
+    try {
+      await _dio.post('/stories/$storyId/view');
+    } catch (_) {
+      // viewing must never fail because of a bookkeeping call
+    }
+  }
+
+  // ============ MAINTENANCE SLOTS ============
+
+  /// Dates that are fully booked for a service type (max 3 requests per type per date).
+  Future<Map<String, dynamic>> getMaintenanceAvailability(String issueType) async {
+    try {
+      final response = await _dio.get('/maintenance/availability', queryParameters: {'issue_type': issueType, 'days': 120});
+      return response.data;
+    } on DioException catch (e) {
+      if (e.response != null && e.response!.data != null) {
+        return e.response!.data;
+      }
+      return {'success': false, 'message': 'You appear to be offline. Check your connection and try again.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Something went wrong. Please try again.'};
+    }
+  }
+
   // ============ DOCUMENTS ============
 
   Future<Map<String, dynamic>> getDocumentTypes() async {

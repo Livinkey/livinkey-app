@@ -235,6 +235,7 @@ class PushNotificationService {
     final kind = message.data['type']?.toString();
     if (kind == 'probe' || kind == 'ping') return; // silent server check
     _showLocalNotification(message);
+    if (kind == 'story') AppEvents.requestRefresh(); // ring lights up right away
 
     // Refresh the in-app notification list so the badge updates immediately
     // Detect role from SharedPreferences so guest notifications also update.
@@ -364,6 +365,12 @@ class PushNotificationService {
         case 'payment_proof_rejected':
         case 'payment':
           nav.pushNamed('/tenant-payments');
+          break;
+
+        case 'story':
+        case 'open_story':
+          AppEvents.requestOpenStory();
+          nav.popUntil((r) => r.isFirst || r.settings.name == '/tenant-home');
           break;
 
         case 'maintenance_created':

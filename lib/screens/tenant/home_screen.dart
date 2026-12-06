@@ -10,6 +10,7 @@ import '../../services/app_events.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/tenant/stat_card.dart';
 import '../../widgets/tenant/quick_action.dart';
+import '../../widgets/tenant/story_ring.dart';
 import '../../widgets/common/snackbar_helper.dart';
 import '../common/notification_screen.dart';
 import 'tenant_screen.dart';
@@ -424,6 +425,7 @@ class _HomeScreenState extends State<HomeScreen>
           width: logoSize,
         ),
         actions: [
+          const StoryRing(),
           const _NotificationBell(),
           Container(
             margin: const EdgeInsets.only(right: 16),

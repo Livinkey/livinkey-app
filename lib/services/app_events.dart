@@ -9,4 +9,12 @@ class AppEvents {
   AppEvents._();
   static final ValueNotifier<int> refreshTick = ValueNotifier<int>(0);
   static void requestRefresh() => refreshTick.value++;
+
+  /// A "new story" push was tapped: the home screen opens the story viewer.
+  static final ValueNotifier<int> openStoryTick = ValueNotifier<int>(0);
+  static bool storyPending = false;
+  static void requestOpenStory() {
+    storyPending = true;
+    openStoryTick.value++;
+  }
 }
