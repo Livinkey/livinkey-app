@@ -634,13 +634,14 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
     // ---- slot availability: at most [slotLimit] requests per service type per date ----
     final Map<String, int> slotBooked = {}; // 'YYYY-MM-DD' -> booked count
     int slotLimit = 3;
+    bool slotUnlimited = false; // only Cleaning is limited; every other service type has no daily cap
     String? slotsFor;
     bool slotsLoading = false;
     bool slotsFailed = false;
     int slotToken = 0;
 
     String isoOf(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    bool isFull(DateTime d) => (slotBooked[isoOf(d)] ?? 0) >= slotLimit;
+    bool isFull(DateTime d) => !slotUnlimited && (slotBooked[isoOf(d)] ?? 0) >= slotLimit;
     DateTime? firstFreeDate() {
       final today = DateTime.now();
       for (int i = 0; i < 120; i++) {
@@ -661,8 +662,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
         final res = await _api.getMaintenanceAvailability(type);
         if (token != slotToken || !mounted) return;
         slotBooked.clear();
+        slotUnlimited = false;
         if (res['success'] == true && res['data'] is Map) {
           final data = Map<String, dynamic>.from(res['data'] as Map);
+          slotUnlimited = data['unlimited'] == true || data['limit'] == null;
           slotLimit = ((data['limit'] ?? 3) as num).toInt();
           final dates = data['dates'];
           if (dates is Map) {
@@ -698,7 +701,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
           ]),
         );
       }
-      if (slotsFailed) return const SizedBox.shrink();
+      if (slotsFailed || slotUnlimited) return const SizedBox.shrink();
       final today = DateTime.now();
       final days = List.generate(14, (i) => DateTime(today.year, today.month, today.day).add(Duration(days: i)));
       const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
