@@ -692,9 +692,11 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>> getCheckoutEligibility() async {
+  // ---- Checkout: request -> admin approval -> tenant completes ----
+
+  Future<Map<String, dynamic>> _checkoutCall(Future<Response> Function() call) async {
     try {
-      final response = await _dio.get('/tenants/checkout/eligibility');
+      final response = await call();
       return Map<String, dynamic>.from(response.data as Map);
     } on DioException catch (e) {
       if (e.response != null && e.response!.data is Map) {
@@ -706,22 +708,23 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>> checkoutSelf({String? reason}) async {
-    try {
-      final response = await _dio.post('/tenants/checkout', data: {
-        'confirm': true,
-        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-      });
-      return Map<String, dynamic>.from(response.data as Map);
-    } on DioException catch (e) {
-      if (e.response != null && e.response!.data is Map) {
-        return Map<String, dynamic>.from(e.response!.data as Map);
-      }
-      return {'success': false, 'message': 'You appear to be offline. Check your connection and try again.'};
-    } catch (e) {
-      return {'success': false, 'message': 'Something went wrong. Please try again.'};
-    }
-  }
+  /// Everything the checkout screen needs: state (none | pending | approved | rejected), request, dues, policy.
+  Future<Map<String, dynamic>> getCheckoutStatus() =>
+      _checkoutCall(() => _dio.get('/tenants/checkout/status'));
+
+  /// [leavingDate] must be 'YYYY-MM-DD' and at least one month from today.
+  Future<Map<String, dynamic>> requestCheckout({required String leavingDate, String? reason}) =>
+      _checkoutCall(() => _dio.post('/tenants/checkout/request', data: {
+            'leaving_date': leavingDate,
+            if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+          }));
+
+  Future<Map<String, dynamic>> cancelCheckoutRequest() =>
+      _checkoutCall(() => _dio.post('/tenants/checkout/cancel', data: {}));
+
+  /// Final step - only works after approval, on/after the leaving date, with no dues.
+  Future<Map<String, dynamic>> completeCheckout() =>
+      _checkoutCall(() => _dio.post('/tenants/checkout', data: {'confirm': true}));
 
   // ============ GUEST ENDPOINTS ============
 

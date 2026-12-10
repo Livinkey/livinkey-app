@@ -1,7 +1,7 @@
 name: livinkey
 description: PG Management App for India
 publish_to: 'none'
-version: 1.2.1+16
+version: 1.2.1+17
 
 environment:
   sdk: ^3.10.4
