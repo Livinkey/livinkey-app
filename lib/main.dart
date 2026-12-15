@@ -19,6 +19,8 @@ import 'widgets/livinkey_logo.dart' hide kLivinkeyBlack, kLivinkeyGreen;
 import 'services/push_notification_service.dart';
 import 'services/notification_service.dart';
 import 'widgets/common/unread_notifications_modal.dart';
+import 'services/maintenance_service.dart';
+import 'widgets/common/maintenance_overlay.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +30,9 @@ void main() async {
 
   // Wake the server up while the splash screen is showing (hosting may be asleep).
   ApiService.warmUp();
+
+  // Maintenance announcements / maintenance mode set by the developer.
+  MaintenanceService().start();
 
   // Firebase is only needed after login, so it must not block the first frame.
   PushNotificationService().initializeFirebaseOnly();
@@ -66,9 +71,11 @@ class LivinkeyApp extends StatelessWidget {
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         final clamped = mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2);
-        return MediaQuery(
-          data: mq.copyWith(textScaler: clamped),
-          child: child ?? const SizedBox.shrink(),
+        return MaintenanceOverlay(
+          child: MediaQuery(
+            data: mq.copyWith(textScaler: clamped),
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       home: const AuthGuard(),
@@ -113,6 +120,7 @@ class _AuthGuardState extends State<AuthGuard> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       // App came back to foreground: refresh everything quietly
+      MaintenanceService().poll();
       _onAppResumed();
       AppEvents.requestRefresh();
     }

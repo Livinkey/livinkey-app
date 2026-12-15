@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import '../utils/constants.dart';
 import '../models/auth_models.dart';
 import 'session_manager.dart';
+import 'maintenance_service.dart';
 
 class ApiService {
   /// Fire-and-forget: wakes the API server / database while the splash screen
@@ -104,6 +105,16 @@ class ApiService {
         return handler.next(options);
       },
       onError: (error, handler) async {
+        // ---- 0. Maintenance mode: the server answers 503 { code: MAINTENANCE }. No retries – show the
+        //         maintenance screen (MaintenanceOverlay) and pass the error on.
+        if (error.response?.statusCode == 503) {
+          final body = error.response?.data;
+          if (body is Map && body['code'] == 'MAINTENANCE') {
+            MaintenanceService().reportBlocked(body['maintenance']);
+            return handler.next(error);
+          }
+        }
+
         // ---- 1. Smooth over flaky networks: retry GET requests quietly ----
         if (_isRetryable(error)) {
           final attempt = (error.requestOptions.extra['retry_attempt'] as int?) ?? 0;
