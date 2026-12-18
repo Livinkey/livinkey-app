@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
+import '../services/theme_service.dart';
 import 'constants.dart';
 
 class AppTheme {
@@ -37,6 +39,47 @@ class AppTheme {
           borderRadius: BorderRadius.circular(16),
         ),
       ),
+    );
+  }
+
+  /// The app's ThemeData for each seasonal theme. "normal" is exactly the look the app always had;
+  /// winter and christmas only change the colour scheme and the background tint (festive decoration such as
+  /// snow, garland and the greeting is drawn by SeasonalOverlay).
+  static ThemeData forTheme(AppThemeId id) {
+    Color seed;
+    Color scaffold;
+    Color? secondary;
+    switch (id) {
+      case AppThemeId.winter:
+        seed = const Color(0xFF7CC8F2);
+        scaffold = const Color(0xFF04080D);
+        break;
+      case AppThemeId.christmas:
+        seed = const Color(0xFFE5484D);
+        scaffold = const Color(0xFF080606);
+        secondary = const Color(0xFF3FA36A);
+        break;
+      case AppThemeId.normal:
+        seed = kLivinkeyGreen;
+        scaffold = kLivinkeyBlack;
+        break;
+    }
+    var scheme = ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
+    if (secondary != null) scheme = scheme.copyWith(secondary: secondary);
+    return ThemeData(
+      scaffoldBackgroundColor: scaffold,
+      colorScheme: scheme,
+      useMaterial3: true,
+      // Smooth, consistent page transitions on every platform
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      }),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      visualDensity: VisualDensity.adaptivePlatformDensity,
     );
   }
 

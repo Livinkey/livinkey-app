@@ -1888,6 +1888,8 @@ class _PaymentsScreenState extends State<PaymentsScreen>
       payment: payment,
       onDownload: () => _handleDownloadReceipt(context, payment),
       tenantName: _paymentHistory?.tenant?.fullName,
+      pgName: _paymentHistory?.tenant?.pgName,
+      roomNumber: _paymentHistory?.tenant?.roomNumber,
     );
   }
 

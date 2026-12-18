@@ -17,6 +17,8 @@ class ReceiptSheet {
     required Future<void> Function() onDownload,
     bool Function()? isDownloading,
     String? tenantName,
+    String? pgName,
+    String? roomNumber,
   }) {
     return showGeneralDialog(
       context: context,
@@ -28,6 +30,8 @@ class ReceiptSheet {
         payment: payment,
         onDownload: onDownload,
         tenantName: tenantName,
+        pgName: pgName,
+        roomNumber: roomNumber,
       ),
       transitionBuilder: (ctx, anim, secondary, child) {
         final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
@@ -57,8 +61,10 @@ class _ReceiptPage extends StatefulWidget {
   final PaymentRecord payment;
   final Future<void> Function() onDownload;
   final String? tenantName;
+  final String? pgName;
+  final String? roomNumber;
 
-  const _ReceiptPage({required this.payment, required this.onDownload, this.tenantName});
+  const _ReceiptPage({required this.payment, required this.onDownload, this.tenantName, this.pgName, this.roomNumber});
 
   @override
   State<_ReceiptPage> createState() => _ReceiptPageState();
@@ -243,6 +249,8 @@ class _ReceiptPageState extends State<_ReceiptPage> with SingleTickerProviderSta
           _row('Receipt no.', _receiptNo),
           _row('Date', _friendlyWhen),
           if ((widget.tenantName ?? '').trim().isNotEmpty) _row('Received from', widget.tenantName!.trim()),
+          if (_pg.isNotEmpty) _row('PG', _pg),
+          if (_room.isNotEmpty) _row('Room no.', _room),
           _row('Paid via', _method),
           if (p.isPartial) _row('Type', 'Part payment'),
           const SizedBox(height: 14),
@@ -324,6 +332,10 @@ class _ReceiptPageState extends State<_ReceiptPage> with SingleTickerProviderSta
       ),
     );
   }
+
+  // PG name and room number of the tenant this receipt belongs to
+  String get _pg => (widget.pgName ?? '').trim();
+  String get _room => (widget.roomNumber ?? '').trim();
 
   Widget _row(String label, String value, {bool bold = false}) {
     return Padding(

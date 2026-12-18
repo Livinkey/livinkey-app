@@ -11,7 +11,7 @@
         android:enableOnBackInvokedCallback="true">   
 
         <activity
-            android:name=".MainActivity"
+            android:name=".LivinkeyActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
@@ -23,10 +23,6 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
             <!-- livinkey://open?t=payments  (handed over by the https smart link page) -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <intent-filter>
@@ -37,6 +33,74 @@
             </intent-filter>
         </activity>
         
+        <!-- ===== Launcher icons (one alias enabled at a time; switched from the Admin panel via lib/services/app_icon_service.dart).
+             .MainActivity is the DEFAULT icon and keeps its old name so existing home-screen shortcuts keep working. ===== -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".LivinkeyActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:label="Livinkey"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconChristmas"
+            android:targetActivity=".LivinkeyActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Livinkey"
+            android:icon="@mipmap/ic_launcher_christmas"
+            android:roundIcon="@mipmap/ic_launcher_christmas">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconWinter"
+            android:targetActivity=".LivinkeyActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Livinkey"
+            android:icon="@mipmap/ic_launcher_winter"
+            android:roundIcon="@mipmap/ic_launcher_winter">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconRamadan"
+            android:targetActivity=".LivinkeyActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Livinkey"
+            android:icon="@mipmap/ic_launcher_ramadan"
+            android:roundIcon="@mipmap/ic_launcher_ramadan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconEid"
+            android:targetActivity=".LivinkeyActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Livinkey"
+            android:icon="@mipmap/ic_launcher_eid"
+            android:roundIcon="@mipmap/ic_launcher_eid">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_notification" />

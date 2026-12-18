@@ -21,9 +21,16 @@ import 'services/notification_service.dart';
 import 'widgets/common/unread_notifications_modal.dart';
 import 'services/maintenance_service.dart';
 import 'widgets/common/maintenance_overlay.dart';
+import 'services/theme_service.dart';
+import 'services/app_icon_service.dart';
+import 'utils/theme.dart';
+import 'widgets/common/seasonal_overlay.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Last known app theme (cached on the device) so the first frame already has the right look, even offline.
+  await ThemeService().loadCached();
 
   // Paint the first frame immediately; everything else starts in the background.
   runApp(const LivinkeyApp());
@@ -33,6 +40,9 @@ void main() async {
 
   // Maintenance announcements / maintenance mode set by the developer.
   MaintenanceService().start();
+
+  // Seasonal theme + launcher icon chosen by the developer in the admin panel.
+  ThemeService().start();
 
   // Firebase is only needed after login, so it must not block the first frame.
   PushNotificationService().initializeFirebaseOnly();
@@ -44,37 +54,25 @@ class LivinkeyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // Rebuilds only when the developer changes the app theme (ThemeService notifies on real changes only).
+    return ValueListenableBuilder<AppThemeConfig>(
+      valueListenable: ThemeService().config,
+      builder: (context, themeCfg, _) => MaterialApp(
       title: 'Livinkey',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
-      theme: ThemeData(
-        scaffoldBackgroundColor: kLivinkeyBlack,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: kLivinkeyGreen,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-        // Smooth, consistent page transitions on every platform
-        pageTransitionsTheme: const PageTransitionsTheme(builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        }),
-        snackBarTheme: SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        visualDensity: VisualDensity.adaptivePlatformDensity,
-      ),
+      theme: AppTheme.forTheme(themeCfg.theme),
       // Keeps layouts intact on phones/tablets with very large or very small
       // system font sizes, and keeps content readable on wide screens.
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         final clamped = mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2);
         return MaintenanceOverlay(
-          child: MediaQuery(
-            data: mq.copyWith(textScaler: clamped),
-            child: child ?? const SizedBox.shrink(),
+          child: SeasonalOverlay(
+            child: MediaQuery(
+              data: mq.copyWith(textScaler: clamped),
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },
@@ -86,6 +84,7 @@ class LivinkeyApp extends StatelessWidget {
         '/tenant-maintenance': (context) => const MaintenanceScreen(),
         '/tenant-documents': (context) => const DocumentsScreen(),
       },
+      ),
     );
   }
 }
@@ -121,8 +120,11 @@ class _AuthGuardState extends State<AuthGuard> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       // App came back to foreground: refresh everything quietly
       MaintenanceService().poll();
+      ThemeService().refresh(); // seasonal theme / icon set in the admin panel
       _onAppResumed();
       AppEvents.requestRefresh();
+    } else if (state == AppLifecycleState.paused) {
+      AppIconService().onBackgrounded(); // Android switches the launcher icon only when the app is in the background
     }
   }
 

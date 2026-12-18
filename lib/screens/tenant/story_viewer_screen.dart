@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -199,11 +200,77 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
       default:
         return Container(
           decoration: s.backgroundDecoration,
-          padding: const EdgeInsets.fromLTRB(28, 110, 28, 90),
+          padding: EdgeInsets.fromLTRB(28, MediaQuery.of(context).padding.top + 90, 28, MediaQuery.of(context).padding.bottom + 60),
           alignment: Alignment.center,
-          child: Text(s.text ?? '', textAlign: s.textAlign, style: _textStyle(s, width)),
+          // long text is scaled down to fit the screen instead of overflowing
+          child: LayoutBuilder(
+            builder: (context, c) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: c.maxWidth,
+                child: Text(s.text ?? '', textAlign: s.textAlign, style: _textStyle(s, width)),
+              ),
+            ),
+          ),
         );
     }
+  }
+
+  /// Image / video stories: the whole picture is always visible (never cropped), whatever its shape or the phone's
+  /// screen. It sits between the header and the caption, letterboxed over a blurred copy of itself.
+  /// Text stories and load errors use [_content].
+  Widget _body(Story s, Size size, double topPad, double bottomPad) {
+    if (_failed || (s.type != 'image' && s.type != 'video')) return _content(s, size.width);
+    final caption = (s.caption ?? '').trim();
+    return Stack(fit: StackFit.expand, children: [
+      if (s.type == 'image' && (s.mediaUrl ?? '').isNotEmpty)
+        RepaintBoundary(
+          child: Stack(fit: StackFit.expand, children: [
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28, tileMode: TileMode.clamp),
+              child: Image.network(s.mediaUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            ),
+            const ColoredBox(color: Color(0x66000000)),
+          ]),
+        ),
+      Column(children: [
+        SizedBox(height: topPad + 66),
+        Expanded(child: _media(s)),
+        if (caption.isNotEmpty)
+          Container(
+            width: double.infinity,
+            constraints: BoxConstraints(maxHeight: size.height * 0.32),
+            padding: EdgeInsets.fromLTRB(22, 14, 22, bottomPad + 18),
+            color: const Color(0x80000000),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: size.width - 44,
+                child: Text(caption, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.35, fontWeight: FontWeight.w500)),
+              ),
+            ),
+          )
+        else
+          SizedBox(height: bottomPad + 14),
+      ]),
+    ]);
+  }
+
+  Widget _media(Story s) {
+    if (s.type == 'video') {
+      final v = _video;
+      if (v == null || !v.value.isInitialized) return const SizedBox.shrink();
+      final ratio = v.value.aspectRatio > 0 ? v.value.aspectRatio : 9 / 16;
+      return Center(child: AspectRatio(aspectRatio: ratio, child: VideoPlayer(v)));
+    }
+    return Image.network(
+      s.mediaUrl ?? '',
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48)),
+    );
   }
 
   @override
@@ -245,7 +312,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
               borderRadius: BorderRadius.circular(_dragDy > 0 ? 18 : 0),
               child: Stack(fit: StackFit.expand, children: [
                 Container(color: Colors.black),
-                _content(s, size.width),
+                _body(s, size, topPad, MediaQuery.of(context).padding.bottom),
                 // top + bottom scrims so white UI stays readable on any photo
                 Positioned(
                   top: 0, left: 0, right: 0, height: topPad + 110,
@@ -255,17 +322,6 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
                     ),
                   ),
                 ),
-                if (s.caption != null && s.type != 'text')
-                  Positioned(
-                    left: 0, right: 0, bottom: 0,
-                    child: Container(
-                      padding: EdgeInsets.fromLTRB(22, 40, 22, MediaQuery.of(context).padding.bottom + 26),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xB3000000)]),
-                      ),
-                      child: Text(s.caption!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.35, fontWeight: FontWeight.w500)),
-                    ),
-                  ),
                 if (_loading)
                   const Center(child: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))),
                 // progress segments
