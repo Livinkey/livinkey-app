@@ -1,0 +1,15 @@
+IOS PUSH NOTIFICATION FIX
+
+Code changes in this zip
+1. ios/Runner/Runner.entitlements (NEW) - adds aps-environment. The project had NO entitlements file, so the app was never registered for push with Apple (no APNs token => no FCM token => no pushes on iPhone).
+2. ios/Runner.xcodeproj/project.pbxproj - CODE_SIGN_ENTITLEMENTS wired for Debug, Release and Profile.
+3. ios/Runner/AppDelegate.swift - sets UNUserNotificationCenter delegate and calls registerForRemoteNotifications().
+4. lib/services/push_notification_service.dart - on iOS waits for the APNs token before asking for the FCM token; background handler registered at startup.
+
+Setup that must be done outside the code (cannot be done from the zip)
+A. Apple Developer > Identifiers > com.livinkey.app > enable "Push Notifications".
+B. Apple Developer > Keys > create an APNs key (.p8). Firebase Console > Project settings > Cloud Messaging > Apple app configuration > upload the .p8 with Key ID and Team ID.
+C. Xcode: open ios/Runner.xcworkspace > Runner target > Signing & Capabilities: confirm Push Notifications and Background Modes > Remote notifications are listed; confirm your Team.
+D. Delete the app from the iPhone, then: flutter clean && flutter pub get && cd ios && pod install && cd .. && flutter run (real iPhone; simulators do not get real pushes). Allow notifications when asked.
+E. Backend (livinkey_admin, not in this zip): iOS needs a "notification" block (title/body) or apns payload with apns-push-type "alert", apns-priority "10" and aps.sound. Data-only messages are unreliable on iOS.
+F. SECURITY: firebase-service-account.json sits in the app project root. Do not ship or commit it; rotate that key in Google Cloud and keep it on the backend only.

@@ -42,6 +42,11 @@ class PushNotificationService {
     try {
       await Firebase.initializeApp();
       _isFirebaseInitialized = true;
+      // Must be registered early (not only after login) so pushes that arrive
+      // while the app is killed / in background are handled on iOS and Android.
+      if (!kIsWeb) {
+        FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      }
     } catch (e) {
       // Don't block app startup
       _isFirebaseInitialized = true;
@@ -86,6 +91,20 @@ class PushNotificationService {
     }
     _registering = true;
     try {
+      // iOS: an FCM token can only be issued after Apple has handed the phone
+      // an APNs token. Without waiting for it, getToken() throws
+      // "apns-token-not-set" and the device is never registered for pushes.
+      if (Platform.isIOS) {
+        String? apns;
+        for (var i = 0; i < 10 && (apns == null || apns.isEmpty); i++) {
+          try {
+            apns = await _fcm.getAPNSToken();
+          } catch (_) {}
+          if (apns == null || apns.isEmpty) {
+            await Future<void>.delayed(const Duration(seconds: 1));
+          }
+        }
+      }
       String? token;
       for (var i = 0; i < 3 && (token == null || token.isEmpty); i++) {
         try {
@@ -204,8 +223,7 @@ class PushNotificationService {
       _handleForegroundMessage(message);
     });
 
-    // 2. Background messages (must be top-level)
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    // 2. Background messages: handler is registered in initializeFirebaseOnly()
 
     // 3. App opened from terminated state
     if (!_initialMessageHandled) {
