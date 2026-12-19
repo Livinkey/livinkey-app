@@ -10,41 +10,109 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/constants.dart';
 import 'app_icon_service.dart';
 
-enum AppThemeId { normal, winter, christmas }
+/// Theme ids are plain strings now ("normal", "winter", "christmas", "diwali", ...): the list lives on the server
+/// (backend config/festival.themes.js), so a new festival does not need an app update (only its launcher icon does).
+const String kThemeNormal = 'normal';
+const String kThemeWinter = 'winter';
+const String kThemeChristmas = 'christmas';
 
-AppThemeId appThemeFromName(dynamic v) {
-  switch (v?.toString()) {
-    case 'winter':
-      return AppThemeId.winter;
-    case 'christmas':
-      return AppThemeId.christmas;
-    default:
-      return AppThemeId.normal; // unknown or missing -> normal
+Color _hex(dynamic v, Color fallback) {
+  final s = v?.toString() ?? '';
+  if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(s)) return fallback;
+  return Color(int.parse('FF${s.substring(1)}', radix: 16));
+}
+
+List<Color> _hexList(dynamic v, List<Color> fallback) {
+  if (v is! List) return fallback;
+  final ok = RegExp(r'^#[0-9a-fA-F]{6}$');
+  final out = <Color>[for (final c in v) if (ok.hasMatch(c.toString())) _hex(c, const Color(0xFFFFFFFF))];
+  return out.isEmpty ? fallback : out;
+}
+
+/// Look of one festival theme, as sent by the server. winter / christmas have no palette (native == true): the app keeps
+/// its own artwork for those two.
+class FestivalDef {
+  final String id;
+  final String label;
+  final String greeting;
+  final bool native;
+  final Color accent; // light/mid tone (buttons)
+  final Color deep; // dark tone
+  final Color ink;
+  final Color dark; // page background in the (dark) app
+  final String particleType; // snow | petals | sparkle | confetti | hearts | leaves | embers | powder | kites | lanterns
+  final List<Color> particleColors;
+  final String decorType; // bunting | marigold | lights | lanterns | crescents | hearts
+  final List<Color> decorColors;
+  final Map<String, dynamic> raw; // the server JSON, kept for the offline cache
+
+  const FestivalDef({
+    required this.id,
+    this.label = '',
+    this.greeting = '',
+    this.native = false,
+    this.accent = const Color(0xFF92C24A),
+    this.deep = const Color(0xFF3F6B1A),
+    this.ink = const Color(0xFF14170F),
+    this.dark = const Color(0xFF000000),
+    this.particleType = 'snow',
+    this.particleColors = const [Color(0xFFFFFFFF)],
+    this.decorType = 'none',
+    this.decorColors = const [Color(0xFFFFFFFF)],
+    this.raw = const {},
+  });
+
+  static FestivalDef? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    final id = (j['id'] ?? '').toString();
+    if (id.isEmpty) return null;
+    final native = j['native'] == true;
+    final pal = j['pal'] is Map ? j['pal'] as Map : const {};
+    final particles = j['particles'] is Map ? j['particles'] as Map : const {};
+    final decor = j['decor'] is Map ? j['decor'] as Map : const {};
+    return FestivalDef(
+      id: id,
+      label: (j['label'] ?? '').toString(),
+      greeting: (j['greeting'] ?? '').toString(),
+      native: native || pal.isEmpty,
+      accent: _hex(pal['a'], const Color(0xFF92C24A)),
+      deep: _hex(pal['d'], const Color(0xFF3F6B1A)),
+      ink: _hex(pal['ink'], const Color(0xFF14170F)),
+      dark: _hex(pal['dark'], const Color(0xFF000000)),
+      particleType: (particles['type'] ?? 'snow').toString(),
+      particleColors: _hexList(particles['colors'], const [Color(0xFFFFFFFF)]),
+      decorType: (decor['type'] ?? 'none').toString(),
+      decorColors: _hexList(decor['colors'], const [Color(0xFFFFFFFF)]),
+      raw: Map<String, dynamic>.from(j),
+    );
   }
 }
 
 class AppThemeConfig {
-  final AppThemeId theme;
-  final String snow; // off | light | normal | heavy
+  final String theme;
+  final String snow; // effects amount: off | light | normal | heavy
   final String icon;
   final String greeting;
   final String? garlandUrl;
   final String? frostUrl;
   final String version;
+  final FestivalDef? def;
 
   const AppThemeConfig({
-    this.theme = AppThemeId.normal,
+    this.theme = kThemeNormal,
     this.snow = 'off',
     this.icon = 'default',
     this.greeting = '',
     this.garlandUrl,
     this.frostUrl,
     this.version = '0',
+    this.def,
   });
 
   static const AppThemeConfig normal = AppThemeConfig();
@@ -59,38 +127,57 @@ class AppThemeConfig {
     final assets = j['assets'] is Map ? j['assets'] as Map : const {};
     final banner = j['banner'] is Map ? j['banner'] as Map : const {};
     final snow = (j['snow'] ?? 'off').toString();
+    final theme = (j['theme'] ?? kThemeNormal).toString();
+    final def = FestivalDef.fromJson(j['def']);
+    // A theme this app version has no idea how to draw (no palette and not winter/christmas) -> normal.
+    final known = theme == kThemeWinter || theme == kThemeChristmas || (def != null && !def.native && def.id == theme);
+    if (theme != kThemeNormal && !known) return AppThemeConfig.normal;
     return AppThemeConfig(
-      theme: appThemeFromName(j['theme']),
+      theme: theme,
       snow: const ['off', 'light', 'normal', 'heavy'].contains(snow) ? snow : 'off',
       icon: kKnownIcons.contains(j['icon']?.toString()) ? j['icon'].toString() : 'default',
       greeting: (banner['text'] ?? '').toString().trim(),
       garlandUrl: _https(assets['garland']),
       frostUrl: _https(assets['frost']),
       version: (j['version'] ?? '0').toString(),
+      def: def,
     );
   }
 
+  /// Stored on the device (the original JSON shape, plus the definition) so the theme works offline.
   Map<String, dynamic> toJson() => {
-        'theme': theme.name,
+        'theme': theme,
         'snow': snow,
         'icon': icon,
         'banner': {'text': greeting},
         'assets': {'garland': garlandUrl, 'frost': frostUrl},
         'version': version,
+        'def': def?.raw,
       };
 
-  bool get isFestive => theme != AppThemeId.normal;
+  bool get isFestive => theme != kThemeNormal;
+  bool get isChristmas => theme == kThemeChristmas;
+  bool get isWinter => theme == kThemeWinter;
 
-  /// Falling snow only exists in the winter and christmas themes.
+  /// Accent colour of the festival (used for the greeting chip).
+  Color get accent => isChristmas
+      ? const Color(0xFFE5484D)
+      : isWinter
+          ? const Color(0xFF7CC8F2)
+          : (def?.accent ?? const Color(0xFF92C24A));
+
+  /// Particles on screen: the developer's amount setting (light / normal / heavy / off).
+  /// Snow-like particles are small and many; the bigger festival shapes use fewer.
   int get snowflakes {
     if (!isFestive) return 0;
+    final snowLike = isChristmas || isWinter || (def?.particleType == 'snow');
     switch (snow) {
       case 'light':
-        return 22;
+        return snowLike ? 22 : 12;
       case 'normal':
-        return 42;
+        return snowLike ? 42 : 22;
       case 'heavy':
-        return 80;
+        return snowLike ? 80 : 40;
       default:
         return 0;
     }

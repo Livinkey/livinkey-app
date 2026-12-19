@@ -24,7 +24,26 @@ class LivinkeyActivity : FlutterActivity() {
             "christmas" to "IconChristmas",
             "winter" to "IconWinter",
             "ramadan" to "IconRamadan",
-            "eid" to "IconEid"
+            "eid" to "IconEid",
+            "newyear" to "IconNewyear",
+            "lohri" to "IconLohri",
+            "sankranti" to "IconSankranti",
+            "republic" to "IconRepublic",
+            "independence" to "IconIndependence",
+            "valentine" to "IconValentine",
+            "shivratri" to "IconShivratri",
+            "holi" to "IconHoli",
+            "easter" to "IconEaster",
+            "baisakhi" to "IconBaisakhi",
+            "rakhi" to "IconRakhi",
+            "onam" to "IconOnam",
+            "janmashtami" to "IconJanmashtami",
+            "ganesh" to "IconGanesh",
+            "navratri" to "IconNavratri",
+            "dussehra" to "IconDussehra",
+            "halloween" to "IconHalloween",
+            "diwali" to "IconDiwali",
+            "gurpurab" to "IconGurpurab"
         )
         private const val DEFAULT_ICON = "default"
     }

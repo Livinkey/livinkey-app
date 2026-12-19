@@ -42,30 +42,31 @@ class AppTheme {
     );
   }
 
-  /// The app's ThemeData for each seasonal theme. "normal" is exactly the look the app always had;
-  /// winter and christmas only change the colour scheme and the background tint (festive decoration such as
-  /// snow, garland and the greeting is drawn by SeasonalOverlay).
-  static ThemeData forTheme(AppThemeId id) {
-    Color seed;
-    Color scaffold;
+  /// The app's ThemeData for the current seasonal theme. "normal" is exactly the look the app always had; the others
+  /// only change the colour scheme and the background tint (snow, particles, decoration and the greeting are drawn
+  /// by SeasonalOverlay).
+  static ThemeData forConfig(AppThemeConfig cfg) {
+    Color seed = kLivinkeyGreen;
+    Color scaffold = kLivinkeyBlack;
+    Color? primary;
+    Color? onPrimary;
     Color? secondary;
-    switch (id) {
-      case AppThemeId.winter:
-        seed = const Color(0xFF7CC8F2);
-        scaffold = const Color(0xFF04080D);
-        break;
-      case AppThemeId.christmas:
-        seed = const Color(0xFFE5484D);
-        scaffold = const Color(0xFF080606);
-        secondary = const Color(0xFF3FA36A);
-        break;
-      case AppThemeId.normal:
-        seed = kLivinkeyGreen;
-        scaffold = kLivinkeyBlack;
-        break;
+    if (cfg.isWinter) {
+      seed = const Color(0xFF7CC8F2);
+      scaffold = const Color(0xFF04080D);
+    } else if (cfg.isChristmas) {
+      seed = const Color(0xFFE5484D);
+      scaffold = const Color(0xFF080606);
+      secondary = const Color(0xFF3FA36A);
+    } else if (cfg.isFestive && cfg.def != null && !cfg.def!.native) {
+      final d = cfg.def!;
+      seed = d.accent;
+      scaffold = d.dark;
+      primary = d.accent;
+      onPrimary = d.ink;
     }
     var scheme = ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
-    if (secondary != null) scheme = scheme.copyWith(secondary: secondary);
+    scheme = scheme.copyWith(primary: primary, onPrimary: onPrimary, secondary: secondary);
     return ThemeData(
       scaffoldBackgroundColor: scaffold,
       colorScheme: scheme,

@@ -16,7 +16,32 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Keep in sync with: LivinkeyActivity.kt, AndroidManifest.xml, AppDelegate.swift and the backend list APP_ICONS.
-const List<String> kKnownIcons = ['default', 'christmas', 'winter', 'ramadan', 'eid'];
+const List<String> kKnownIcons = [
+  'default',
+  'christmas',
+  'winter',
+  'ramadan',
+  'eid',
+  'newyear',
+  'lohri',
+  'sankranti',
+  'republic',
+  'independence',
+  'valentine',
+  'shivratri',
+  'holi',
+  'easter',
+  'baisakhi',
+  'rakhi',
+  'onam',
+  'janmashtami',
+  'ganesh',
+  'navratri',
+  'dussehra',
+  'halloween',
+  'diwali',
+  'gurpurab',
+];
 
 class AppIconService {
   static final AppIconService _instance = AppIconService._internal();

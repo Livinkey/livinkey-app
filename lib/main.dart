@@ -61,7 +61,7 @@ class LivinkeyApp extends StatelessWidget {
       title: 'Livinkey',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
-      theme: AppTheme.forTheme(themeCfg.theme),
+      theme: AppTheme.forConfig(themeCfg),
       // Keeps layouts intact on phones/tablets with very large or very small
       // system font sizes, and keeps content readable on wide screens.
       builder: (context, child) {

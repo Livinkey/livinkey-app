@@ -1,13 +1,16 @@
 # Update notes (tenant app)
 
-## What changed
-- Animated receipt shows **PG name** and **Room no.**
-- Story viewer is responsive: the whole image/video is always visible (letterboxed over a blurred copy), caption sits below the media, long text stories scale down instead of overflowing.
-- **Seasonal themes**: `lib/services/theme_service.dart` (fetch on start + on resume, cached offline), `lib/utils/theme.dart` (`AppTheme.forTheme`), `lib/widgets/common/seasonal_overlay.dart` (snow, garland/frost strip loaded from the server, greeting). Unknown/failed fetch = normal theme.
-- **App icon switching**: `lib/services/app_icon_service.dart` + native code. No new Flutter packages needed.
-  - Android: `AndroidManifest.xml` now has one `<activity-alias>` per icon; the real activity is `LivinkeyActivity` (old `MainActivity` name is kept as the default alias so existing home-screen shortcuts keep working). Icon is switched when the app goes to the background.
-  - iOS: alternate icon sets `AppIcon-Christmas/Winter/Ramadan/Eid` in `Assets.xcassets`, listed in the build setting `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` (needs Xcode 14+). iOS always shows its own popup on change.
-- `tools/generate_seasonal_icons.py` regenerates all icons (see the header for adding a season).
+## Earlier in this release
+Animated receipt shows PG + room; responsive story viewer; seasonal theme service; launcher icon switching (Android activity-aliases, iOS alternate icons).
 
-## Build
-`flutter clean && flutter pub get`, then build as usual. Icons must ship in this release; older app versions simply keep the default icon.
+## Festival themes
+- 21 new festival themes on top of normal / winter / christmas. The app draws them generically from the definition the server sends
+  (`lib/services/theme_service.dart` -> `FestivalDef`, `lib/widgets/common/seasonal_overlay.dart`, `AppTheme.forConfig`):
+  particles (petals, sparkles, confetti, hearts, leaves, embers, colour powder, kites, lanterns), a hanging decoration (bunting,
+  marigold garland, string lights, lanterns, crescents, hearts), a one-time greeting and a tinted colour scheme.
+  Theme ids are strings; a theme this app version cannot draw falls back to the normal theme.
+- **23 launcher icons bundled** (one per theme). Android: 23 `<activity-alias>` entries; iOS: 23 alternate icon sets (`AppIcon-<Name>`).
+  Regenerate / extend with `python3 tools/generate_seasonal_icons.py` (it also rewrites the manifest block and the Xcode setting).
+- Later changes to colours / effects / greetings are server-side (no release). A NEW festival's icon needs an app release,
+  so bundle the icons of festivals you plan ahead of time.
+- Build: `flutter clean && flutter pub get`, then build as usual.
