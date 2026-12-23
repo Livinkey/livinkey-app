@@ -4,12 +4,9 @@
 //  * a "block" maintenance  -> full-screen maintenance screen with a countdown; nothing underneath can be used
 //  * an announced / banner-only maintenance -> a banner with a countdown above the app
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import '../../services/maintenance_service.dart';
-
-const Color _kInk = Color(0xFF0E1410);
-const Color _kGreen = Color(0xFF92C24A);
+import 'maintenance_scene.dart';
 
 class MaintenanceOverlay extends StatefulWidget {
   final Widget child;
@@ -71,7 +68,16 @@ class _MaintenanceOverlayState extends State<MaintenanceOverlay> {
           return Stack(
             children: [
               ExcludeSemantics(child: IgnorePointer(child: widget.child)),
-              Positioned.fill(child: _blockScreen(active!, now)),
+              Positioned.fill(
+                child: MaintenanceSceneScreen(
+                  title: active.title,
+                  message: active.message.isNotEmpty ? active.message : 'We are making Livinkey better. Please check back soon.',
+                  startsAt: active.startsAt,
+                  endsAt: active.endsAt,
+                  now: () => _svc.now,
+                  onRetry: _svc.poll,
+                ),
+              ),
             ],
           );
         }
@@ -120,81 +126,6 @@ class _MaintenanceOverlayState extends State<MaintenanceOverlay> {
           ],
         );
       },
-    );
-  }
-
-  Widget _blockScreen(MaintenanceInfo a, DateTime now) {
-    final left = a.endsAt != null ? a.endsAt!.difference(now) : null;
-    return Material(
-      color: _kInk,
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0E1410), Color(0xFF1C2A1F)],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.construction_rounded, color: _kGreen, size: 64),
-                  const SizedBox(height: 18),
-                  Text(
-                    a.title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    a.message.isNotEmpty ? a.message : 'We are making Livinkey better. Please check back soon.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.45),
-                  ),
-                  const SizedBox(height: 26),
-                  if (left != null) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        _fmt(left),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('until we are back', style: TextStyle(color: Colors.white54, fontSize: 12)),
-                  ] else
-                    const Text('We will be back shortly.', style: TextStyle(color: Colors.white54, fontSize: 13)),
-                  const SizedBox(height: 28),
-                  ElevatedButton(
-                    onPressed: _svc.poll,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _kGreen,
-                      foregroundColor: _kInk,
-                      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: const Text('Check again', style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
