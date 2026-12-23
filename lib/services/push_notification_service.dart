@@ -2,7 +2,7 @@ import 'dart:async';
 import 'app_events.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -48,8 +48,9 @@ class PushNotificationService {
         FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
       }
     } catch (e) {
-      // Don't block app startup
-      _isFirebaseInitialized = true;
+      // Don't block app startup, but leave the flag false so login retries,
+      // and print the reason instead of hiding it.
+      debugPrint('Firebase init failed: $e');
     }
   }
 
@@ -69,7 +70,7 @@ class PushNotificationService {
     } catch (_) {}
 
     if (!_isInitialized && !kIsWeb) {
-      try { await _requestPermissions(); } catch (_) {}
+      try { await _requestPermissions(); } catch (e) { debugPrint('Push permission failed: $e'); }
       try { await _initializeLocalNotifications(); } catch (_) {}
       try { await _setupMessageHandlers(); } catch (_) {}
       _isInitialized = true;
