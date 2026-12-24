@@ -10,6 +10,7 @@ import '../utils/constants.dart';
 import '../models/auth_models.dart';
 import 'session_manager.dart';
 import 'maintenance_service.dart';
+import 'app_identity.dart';
 
 class ApiService {
   /// Fire-and-forget: wakes the API server / database while the splash screen
@@ -96,6 +97,7 @@ class ApiService {
 
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
+        options.headers.addAll(await AppIdentity.headers());
         _token ??= await _loadToken();
         final token = _token;
         if (token != null && token.isNotEmpty) {
@@ -166,6 +168,18 @@ class ApiService {
     if (role != null) {
       await prefs.setString(kStorageRole, role);
     }
+  }
+
+  /// Tells the server this phone was signed out automatically, so the admin panel does not keep
+  /// showing it as signed in. Best effort: it never delays or blocks signing out for long.
+  Future<void> reportSessionEnded() async {
+    try {
+      final token = await getToken();
+      if (token == null || token.isEmpty) return;
+      await _dio
+          .post('/app/session-ended', options: Options(headers: {'Authorization': 'Bearer $token'}))
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
   }
 
   Future<void> clearToken() async {

@@ -59,6 +59,7 @@ class SessionManager {
     if (_ending) return;
     _ending = true;
 
+    await ApiService().reportSessionEnded();
     await ApiService().clearToken();
 
     final nav = navigatorKey.currentState;
