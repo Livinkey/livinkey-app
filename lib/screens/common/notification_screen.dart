@@ -1,4 +1,5 @@
 import '../../widgets/common/state_views.dart';
+import '../../widgets/common/notification_detail_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -188,35 +189,12 @@ class _NotificationScreenState extends State<NotificationScreen>
       return;
     }
 
-    switch (type) {
-      case 'bill_created':
-      case 'bill_paid':
-      case 'bill_partially_paid':
-      case 'bill_fine_applied':
-      case 'payment_reminder':
-      case 'payment':
-        Navigator.of(context).pushNamed('/tenant-payments');
-        break;
-
-      case 'maintenance_created':
-      case 'maintenance_started':
-      case 'maintenance_completed':
-      case 'maintenance_reminder':
-      case 'maintenance':
-        Navigator.of(context).pushNamed('/tenant-maintenance');
-        break;
-
-      case 'document_reminder':
-      case 'document_approved':
-      case 'document_rejected':
-      case 'efrro_expiry':
-      case 'document':
-        Navigator.of(context).pushNamed('/tenant-documents');
-        break;
-
-      default:
-        Navigator.pop(context);
-        break;
+    // Notifications that belong to a screen open it; every other one opens in full.
+    final route = widget.isTenant ? notificationRoute(type) : null;
+    if (route != null) {
+      Navigator.of(context).pushNamed(route);
+    } else {
+      showNotificationDetail(context, notification);
     }
   }
 
@@ -509,18 +487,45 @@ class _NotificationScreenState extends State<NotificationScreen>
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      notification.message,
-                      style: TextStyle(
-                        color: isUnread
-                            ? Colors.white.withOpacity(0.8)
-                            : Colors.white.withOpacity(0.5),
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    LayoutBuilder(builder: (context, box) {
+                      final style = DefaultTextStyle.of(context).style.merge(TextStyle(
+                            color: Colors.white.withOpacity(isUnread ? 0.8 : 0.5),
+                            fontSize: 13,
+                            height: 1.4,
+                          ));
+                      // Is the message cut off in its two-line preview?
+                      final painter = TextPainter(
+                        text: TextSpan(text: notification.message, style: style),
+                        maxLines: 2,
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                      )..layout(maxWidth: box.maxWidth);
+                      final isCut = painter.didExceedMaxLines;
+                      painter.dispose();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(notification.message,
+                              style: style, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          if (isCut)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                _markAsRead(notification);
+                                showNotificationDetail(this.context, notification);
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 4),
+                                child: Text('Read full message',
+                                    style: TextStyle(
+                                        color: kLivinkeyGreen,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                        ],
+                      );
+                    }),
                     const SizedBox(height: 4),
                     Text(
                       _formatTime(notification.createdAt),

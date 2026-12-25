@@ -1,3 +1,4 @@
+import 'widgets/common/notification_detail_sheet.dart';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
@@ -216,12 +217,15 @@ class _AuthGuardState extends State<AuthGuard> with WidgetsBindingObserver {
         nav.pushNamed('/tenant-maintenance');
         break;
       case 'document_reminder':
+      case 'document_approved':
+      case 'document_rejected':
       case 'efrro_expiry':
       case 'document':
         nav.pushNamed('/tenant-documents');
         break;
       default:
-        nav.pushNamed('/tenant-home');
+        // A plain message: show all of it instead of jumping to Home.
+        showNotificationDetail(nav.context, notification);
     }
   }
 

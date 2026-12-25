@@ -11,7 +11,7 @@ import '../../widgets/common/snackbar_helper.dart';
 ///  1. REQUEST   - choose a leaving date at least one month away and send the request.
 ///  2. WAIT      - the property team approves or rejects it (a rejection comes with a reason).
 ///  3. CHECK OUT - only after approval, on/after the approved leaving date and with no dues, the tenant
-///                 checks out here. The security deposit is handed back in cash by the property team.
+///                 checks out here. The security deposit is returned by the property team (any payment method).
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -320,7 +320,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Expanded(
             child: Text(
               _deposit > 0
-                  ? 'Your security deposit of ${_money(_deposit)} is handed back to you in cash by the property team after you check out.'
+                  ? 'Your security deposit of ${_money(_deposit)} will be returned by the property team after you check out, by cash, UPI, bank transfer or another method.'
                   : 'No security deposit is recorded for your stay.',
               style: TextStyle(color: Colors.white.withOpacity(0.85), height: 1.4, fontSize: 13),
             ),
@@ -363,7 +363,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _step('1', 'Request at least 1 month before your leaving date.'),
           _step('2', 'The property team reviews it and approves or declines. You get a notification either way.'),
           _step('3', 'Once approved, you check out here on or after your leaving date, with no dues pending.'),
-          _step('4', 'Your security deposit is returned to you in cash.'),
+          _step('4', 'Your security deposit is returned by cash, UPI, bank transfer or another method.'),
         ]),
       ),
       const SizedBox(height: 14),

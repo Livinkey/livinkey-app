@@ -1,3 +1,4 @@
+import '../../widgets/common/notification_detail_sheet.dart';
 import '../../services/session_manager.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -228,12 +229,14 @@ class TenantScreenState extends State<TenantScreen> with WidgetsBindingObserver 
         navigateToTab(2);
         break;
       case 'document_reminder':
+      case 'document_approved':
+      case 'document_rejected':
       case 'efrro_expiry':
       case 'document':
         navigateToTab(3);
         break;
       default:
-        navigateToTab(0);
+        showNotificationDetail(context, notification);
     }
   }
 

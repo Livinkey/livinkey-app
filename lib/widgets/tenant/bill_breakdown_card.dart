@@ -38,6 +38,16 @@ class BillBreakdownCard extends StatelessWidget {
     final earlier =
         (bill.totalOutstanding - due).clamp(0, double.infinity).toDouble();
 
+    // Final summary over every unpaid bill; payments are counted against charges first.
+    final total = due + earlier;
+    double fineOf(double fine, double owed) => fine < owed ? fine : owed;
+    final lateFine = (bill.outstandingBills.isEmpty
+            ? fineOf(bill.fineAmount, due)
+            : bill.outstandingBills.fold<double>(
+                0, (sum, b) => sum + fineOf(b.fineAmount, b.dueAmount)))
+        .clamp(0, total)
+        .toDouble();
+
     final rows = <_Row>[
       if (bill.rentAmount > 0) _Row('Monthly rent', _inr(bill.rentAmount), Icons.home_rounded),
       if (bill.electricityAmount > 0)
@@ -111,6 +121,13 @@ class BillBreakdownCard extends StatelessWidget {
               ),
             ],
           ),
+          const Divider(color: Colors.white24, height: 28),
+          _plain('Balance (without fine)', _inr(total - lateFine)),
+          _plain('Late fine', _inr(lateFine),
+              color: lateFine > 0.005 ? Colors.redAccent : null),
+          const SizedBox(height: 4),
+          _plain('Total outstanding', _inr(total),
+              bold: true, color: total > 0.005 ? Colors.orange : kLivinkeyGreen),
         ],
       ),
     );
