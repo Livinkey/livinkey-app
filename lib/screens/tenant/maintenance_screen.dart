@@ -628,7 +628,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
     String? _selectedImagePath;
     bool _isSubmitting = false;
 
-    final List<String> issueTypes = ['Electrician', 'Plumber', 'Carpenter', 'RO', 'AC', 'WiFi', 'Cleaning', 'C-Form', 'Check-out', 'Others'];
+    final List<String> issueTypes = ['Electrician', 'Plumber', 'Carpenter', 'RO', 'AC', 'WiFi', 'Cleaning', 'C-Form', 'Others'];
     String selectedType = issueTypes.first;
 
     // ---- slot availability: at most [slotLimit] requests per service type per date ----
