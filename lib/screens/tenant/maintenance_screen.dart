@@ -682,7 +682,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
         final picked = DateTime.tryParse(dateCtl.text.trim());
         if (picked != null && isFull(picked)) {
           dateCtl.clear();
-          SnackbarHelper.showError(context, 'All $slotLimit $type slots on that date are booked. Please choose another date.');
+          SnackbarHelper.showError(context, 'All $type slots on that date are booked. Please choose another date.');
         }
         try {
           setModalState(() {});
@@ -709,7 +709,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
       return Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Slots for $selectedType (max $slotLimit per day)',
+          Text('Slots for $selectedType',
               style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           SizedBox(
@@ -727,7 +727,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                 final Color tone = full ? const Color(0xFFE5484D) : (left == 1 ? const Color(0xFFF5A524) : kLivinkeyGreen);
                 return GestureDetector(
                   onTap: full
-                      ? () => SnackbarHelper.showError(context, 'All $slotLimit $selectedType slots on ${d.day} ${mn[d.month - 1]} are booked. Please pick another day.')
+                      ? () => SnackbarHelper.showError(context, 'All $selectedType slots on ${d.day} ${mn[d.month - 1]} are booked. Please pick another day.')
                       : () => setModalState(() => dateCtl.text = isoOf(d)),
                   child: Container(
                     width: 62,

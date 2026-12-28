@@ -366,11 +366,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ProfileRow(label: 'PG', value: _pgName),
                             ProfileRow(label: 'Room No', value: _roomNumber),
                             ProfileRow(
-                              label: 'Rent',
+                              label: 'Room Rent',
                               value: '₹${(_rent < 0 ? 0 : _rent).toStringAsFixed(2)}/month'
                             ),
                             ProfileRow(
-                              label: 'Security Fee',
+                              label: 'Security Deposit',
                               value: '₹${(_securityFee < 0 ? 0 : _securityFee).toStringAsFixed(2)}'
                             ),
                             ProfileRow(label: 'Nationality', value: _nationality),

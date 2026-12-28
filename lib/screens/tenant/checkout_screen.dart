@@ -39,6 +39,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double _due = 0;
   int _unpaidBills = 0;
   double _deposit = 0;
+  bool _securityShared = false;
+  bool _securityReturned = false;
   String? _pg;
   String? _room;
 
@@ -92,6 +94,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _due = _num(dues['outstanding_amount']);
         _unpaidBills = _num(dues['unpaid_bills']).toInt();
         _deposit = _num(stay['security_fee']);
+        _securityShared = stay['security_shared'] == true;
+        _securityReturned = stay['security_returned'] == true;
         _pg = stay['pg_name']?.toString();
         _room = stay['room_number']?.toString();
         _loading = false;
@@ -319,9 +323,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _deposit > 0
-                  ? 'Your security deposit of ${_money(_deposit)} will be returned by the property team after you check out, by cash, UPI, bank transfer or another method.'
-                  : 'No security deposit is recorded for your stay.',
+              _securityReturned
+                  ? 'The security for your room has already been returned.'
+                  : _deposit > 0
+                      ? '${_securityShared ? 'Your room\'s security of ${_money(_deposit)} (one amount for the whole room, returned once)' : 'Your security deposit of ${_money(_deposit)}'} will be returned by the property team after you check out, by cash, UPI, bank transfer or another method.'
+                      : 'No security deposit is recorded for your stay.',
               style: TextStyle(color: Colors.white.withOpacity(0.85), height: 1.4, fontSize: 13),
             ),
           ),
