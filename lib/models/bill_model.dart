@@ -51,6 +51,7 @@ class BillModel {
   final bool hasPendingPaymentProof;
   final double totalOutstanding;
   final List<OutstandingBill> outstandingBills;
+  final List<RoomPayment> roomPayments;
 
   BillModel({
     required this.id,
@@ -100,6 +101,7 @@ class BillModel {
     this.hasPendingPaymentProof = false,
     this.totalOutstanding = 0,
     this.outstandingBills = const [],
+    this.roomPayments = const [],
   });
 
   /// True when at least one meter image is attached.
@@ -201,6 +203,12 @@ class BillModel {
       hasVerifiedPartial: json['has_verified_partial'] == true || json['has_verified_partial'] == 1 || json['has_verified_partial'] == '1',
       hasPendingPaymentProof: json['has_pending_payment_proof'] == true || json['has_pending_payment_proof'] == 1 || json['has_pending_payment_proof'] == '1',
       totalOutstanding: _toDouble(json['total_outstanding'] ?? json['total_outstanding_amount']),
+      roomPayments: (json['room_payments'] is List)
+          ? (json['room_payments'] as List)
+              .whereType<Map>()
+              .map((item) => RoomPayment.fromJson(Map<String, dynamic>.from(item)))
+              .toList()
+          : const [],
       outstandingBills: (json['outstanding_bills'] is List)
           ? (json['outstanding_bills'] as List)
               .whereType<Map>()
@@ -211,6 +219,71 @@ class BillModel {
   }
 }
 
+
+class RoomShare {
+  final String tenantName;
+  final bool isMe;
+  final double dueAmount;
+
+  const RoomShare({required this.tenantName, required this.isMe, required this.dueAmount});
+}
+
+/// Every roommate's share of one split bill, payable together.
+class RoomPayment {
+  final int billId;
+  final String? billingMonth;
+  final String? roomNumber;
+  final double totalDue;
+  final bool canPay;
+  final String? reason;
+  final String? upiId;
+  final String? accountHolder;
+  final String? bankName;
+  final String? accountNumber;
+  final String? ifscCode;
+  final List<RoomShare> shares;
+
+  const RoomPayment({
+    required this.billId,
+    this.billingMonth,
+    this.roomNumber,
+    required this.totalDue,
+    required this.canPay,
+    this.reason,
+    this.upiId,
+    this.accountHolder,
+    this.bankName,
+    this.accountNumber,
+    this.ifscCode,
+    this.shares = const [],
+  });
+
+  factory RoomPayment.fromJson(Map<String, dynamic> json) {
+    return RoomPayment(
+      billId: int.tryParse('${json['bill_id']}') ?? 0,
+      billingMonth: json['billing_month']?.toString(),
+      roomNumber: json['room_number']?.toString(),
+      totalDue: BillModel._toDouble(json['total_due']),
+      canPay: json['can_pay'] == true,
+      reason: json['reason']?.toString(),
+      upiId: json['upi_id']?.toString(),
+      accountHolder: json['account_holder']?.toString(),
+      bankName: json['bank_name']?.toString(),
+      accountNumber: json['account_number']?.toString(),
+      ifscCode: json['ifsc_code']?.toString(),
+      shares: (json['shares'] is List)
+          ? (json['shares'] as List)
+              .whereType<Map>()
+              .map((s) => RoomShare(
+                    tenantName: s['tenant_name']?.toString() ?? 'Roommate',
+                    isMe: s['is_me'] == true,
+                    dueAmount: BillModel._toDouble(s['due_amount']),
+                  ))
+              .toList()
+          : const [],
+    );
+  }
+}
 
 class OutstandingBill {
   final int id;
@@ -296,6 +369,8 @@ class PaymentRecord {
   final bool isPartial;
   final double? dueBeforePayment;
   final double? dueAfterPayment;
+  final String? paymentScope;
+  final String? paidByName;
 
   PaymentRecord({
     required this.id,
@@ -311,6 +386,8 @@ class PaymentRecord {
     this.isPartial = false,
     this.dueBeforePayment,
     this.dueAfterPayment,
+    this.paymentScope,
+    this.paidByName,
   });
 
   factory PaymentRecord.fromJson(Map<String, dynamic> json) {
@@ -337,6 +414,8 @@ class PaymentRecord {
               : double.tryParse('${json['bill_total']}'))
           : null,
       adminNotes: json['admin_notes']?.toString() ?? json['notes']?.toString(),
+      paymentScope: json['payment_scope']?.toString(),
+      paidByName: json['paid_by_name']?.toString(),
       isPartial: json['is_partial'] == true || json['is_partial'] == 1 || json['is_partial'] == '1',
       dueBeforePayment: json['due_before_payment'] != null ? ((json['due_before_payment'] is num) ? (json['due_before_payment'] as num).toDouble() : double.tryParse('${json['due_before_payment']}')) : null,
       dueAfterPayment: json['due_after_payment'] != null ? ((json['due_after_payment'] is num) ? (json['due_after_payment'] as num).toDouble() : double.tryParse('${json['due_after_payment']}')) : null,

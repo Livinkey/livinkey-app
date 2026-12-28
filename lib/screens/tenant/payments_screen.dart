@@ -17,6 +17,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/tenant/payment_chip.dart';
 import '../../widgets/tenant/bill_breakdown_card.dart';
 import '../../widgets/tenant/upi_app_sheet.dart';
+import '../../widgets/tenant/room_payment_card.dart';
 import '../../widgets/tenant/receipt_sheet.dart';
 import '../../services/app_events.dart';
 import '../../widgets/common/snackbar_helper.dart';
@@ -373,6 +374,10 @@ class _PaymentsScreenState extends State<PaymentsScreen>
                     if (_currentBill != null) ...[
                       const SizedBox(height: 16),
                       BillBreakdownCard(bill: _currentBill!),
+                    ],
+                    for (final room in _currentBill?.roomPayments ?? const <RoomPayment>[]) ...[
+                      const SizedBox(height: 14),
+                      RoomPaymentCard(payment: room, onSubmitted: _loadPaymentData),
                     ],
                     const SizedBox(height: 28),
 
@@ -1872,6 +1877,10 @@ class _PaymentsScreenState extends State<PaymentsScreen>
   }
 
   String _methodLabel(PaymentRecord p) {
+    if (p.paymentScope == 'room') return 'Paid for whole room';
+    if (p.paidByName != null && p.paidByName != _paymentHistory?.tenant?.fullName) {
+      return 'Paid by ${p.paidByName}';
+    }
     switch ((p.type ?? p.paymentMethod).toLowerCase()) {
       case 'cash':
         return 'Cash';
