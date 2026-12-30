@@ -49,7 +49,10 @@ class BillBreakdownCard extends StatelessWidget {
         .toDouble();
 
     final rows = <_Row>[
-      if (bill.rentAmount > 0) _Row('Monthly rent', _inr(bill.rentAmount), Icons.home_rounded),
+      if (bill.rentAmount > 0)
+        _Row('Monthly rent', _inr(bill.rentAmount), Icons.home_rounded)
+      else if (!bill.rentIncluded)
+        _Row('Monthly rent', 'Not included', Icons.home_rounded, note: bill.rentNote),
       if (bill.electricityAmount > 0)
         _Row(
           (bill.electricityUnits != null && bill.electricityUnits! > 0)

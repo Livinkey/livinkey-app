@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../../services/app_events.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/guest/pg_card.dart';
+import '../../widgets/guest/city_filter_bar.dart';
 import '../../widgets/guest/pg_detail_modal.dart';
 import '../../models/pg_model.dart';
 import '../../widgets/common/snackbar_helper.dart';
@@ -30,6 +31,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
   String _selectedFilter = 'All';
+  String _selectedCity = kAllCities;
   String _guestName = 'Guest User';
   String _greeting = 'Good Morning';
   bool _isRefreshing = false;
@@ -190,11 +192,14 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
 
   void _applyFilter() {
     setState(() {
-      if (_selectedFilter == 'All') {
-        _filteredPgs = List.from(_allPgs);
-      } else {
-        _filteredPgs = _allPgs.where((pg) => pg.statusText == _selectedFilter).toList();
+      // A city that no longer has PGs falls back to "All".
+      if (_selectedCity != kAllCities && !_allPgs.any((pg) => pgInCity(pg, _selectedCity))) {
+        _selectedCity = kAllCities;
       }
+      _filteredPgs = _allPgs
+          .where((pg) => pgInCity(pg, _selectedCity))
+          .where((pg) => _selectedFilter == 'All' || pg.statusText == _selectedFilter)
+          .toList();
     });
   }
 
@@ -616,7 +621,18 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                // City first (where), then availability (what).
+                CityFilterBar(
+                  cities: citiesOf(_allPgs),
+                  selected: _selectedCity,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  onSelected: (city) {
+                    _selectedCity = city;
+                    _applyFilter();
+                  },
+                ),
+                const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SingleChildScrollView(

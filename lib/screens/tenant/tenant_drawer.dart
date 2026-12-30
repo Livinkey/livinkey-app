@@ -120,15 +120,6 @@ class TenantDrawer extends StatelessWidget {
                           },
                         ),
                         _buildDrawerItem(
-                          icon: Icons.exit_to_app_rounded,
-                          title: 'Check out',
-                          color: const Color(0xFFEF5350),
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckoutScreen()));
-                          },
-                        ),
-                        _buildDrawerItem(
                           icon: Icons.campaign_rounded,
                           title: 'Notices',
                           onTap: () {
@@ -152,6 +143,15 @@ class TenantDrawer extends StatelessWidget {
                             Navigator.pop(context);
                             final state = context.findAncestorStateOfType<TenantScreenState>();
                             state?.navigateToTab(4);
+                          },
+                        ),
+                        _buildDrawerItem(
+                          icon: Icons.exit_to_app_rounded,
+                          title: 'Check out',
+                          color: const Color(0xFFEF5350),
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckoutScreen()));
                           },
                         ),
                         const Divider(color: Colors.white24, height: 24),

@@ -7,6 +7,9 @@ class BillModel {
   final DateTime? periodFrom;
   final DateTime? periodTill;
   final double rentAmount;
+  /// False when this bill was deliberately sent without rent (e.g. already paid).
+  final bool rentIncluded;
+  final String? rentNote;
   final double electricityAmount;
   final double? electricityUnits;
 
@@ -60,6 +63,8 @@ class BillModel {
     this.periodFrom,
     this.periodTill,
     required this.rentAmount,
+    this.rentIncluded = true,
+    this.rentNote,
     required this.electricityAmount,
     this.electricityUnits,
     this.dualMeter = false,
@@ -149,6 +154,8 @@ class BillModel {
       periodFrom: _toDate(json['period_from']),
       periodTill: _toDate(json['period_till']),
       rentAmount: _toDouble(json['rent_amount']),
+      rentIncluded: !(json['rent_included'] == false || json['rent_included'] == 0),
+      rentNote: json['rent_note']?.toString(),
       electricityAmount: _toDouble(json['electricity_amount']),
       electricityUnits: json['units_consumed'] == null
           ? null
@@ -421,4 +428,44 @@ class PaymentRecord {
       dueAfterPayment: json['due_after_payment'] != null ? ((json['due_after_payment'] is num) ? (json['due_after_payment'] as num).toDouble() : double.tryParse('${json['due_after_payment']}')) : null,
     );
   }
+}
+
+/// One meter reading (previous + current) with its photos.
+class MeterReading {
+  final int billId;
+  final String? billingMonth;
+  final double? previous;
+  final double? current;
+  final double? units;
+  final double? inverterPrevious;
+  final double? inverterCurrent;
+  final List<String> images;
+
+  const MeterReading({
+    required this.billId,
+    this.billingMonth,
+    this.previous,
+    this.current,
+    this.units,
+    this.inverterPrevious,
+    this.inverterCurrent,
+    this.images = const [],
+  });
+
+  bool get dualMeter => inverterCurrent != null;
+
+  static double? _num(dynamic v) => v == null ? null : double.tryParse('$v');
+
+  factory MeterReading.fromJson(Map<String, dynamic> json) => MeterReading(
+        billId: int.tryParse('${json['bill_id']}') ?? 0,
+        billingMonth: json['billing_month']?.toString(),
+        previous: _num(json['previous_reading']),
+        current: _num(json['current_reading']),
+        units: _num(json['units']),
+        inverterPrevious: _num(json['inverter_previous_reading']),
+        inverterCurrent: _num(json['inverter_current_reading']),
+        images: (json['images'] is List)
+            ? (json['images'] as List).map((e) => '$e').where((e) => e.startsWith('http')).toList()
+            : const [],
+      );
 }

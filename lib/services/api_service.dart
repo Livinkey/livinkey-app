@@ -931,6 +931,16 @@ class ApiService {
     }
   }
 
+  /// The tenant's latest meter readings (previous + current, with photos).
+  Future<Map<String, dynamic>> getMeterHistory() async {
+    try {
+      final response = await _dio.get('/tenant-payments/meter-history');
+      return response.data;
+    } catch (_) {
+      return {'success': false};
+    }
+  }
+
   Future<Map<String, dynamic>> getPaymentHistory() async {
     try {
       final response = await _dio.get('/tenant-payments/history');

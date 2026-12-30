@@ -174,6 +174,8 @@ class PgModel {
   final int id;
   final String name;
   final String location;
+  /// City chosen by the admin ("" when none has been set).
+  final String city;
   final double rating;
   final int totalRooms;
   final int totalCapacity;
@@ -200,6 +202,7 @@ class PgModel {
     required this.id,
     required this.name,
     required this.location,
+    this.city = '',
     required this.rating,
     required this.totalRooms,
     required this.totalCapacity,
@@ -252,6 +255,7 @@ class PgModel {
       id: id,
       name: name,
       location: location,
+      city: city,
       rating: rating,
       totalRooms: totalRooms ?? this.totalRooms,
       totalCapacity: totalCapacity ?? this.totalCapacity,
@@ -329,6 +333,7 @@ class PgModel {
       id: _safeToInt(json['id']),
       name: json['name']?.toString() ?? '',
       location: json['location']?.toString() ?? '',
+      city: json['city']?.toString().trim() ?? '',
       rating: _safeToDouble(json['overall_rating']),
       totalRooms: _safeToInt(json['total_rooms']),
       totalCapacity: _safeToInt(json['total_capacity']),

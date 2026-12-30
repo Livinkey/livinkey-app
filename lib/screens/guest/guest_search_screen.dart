@@ -5,6 +5,7 @@ import '../../utils/constants.dart';
 import '../../utils/helpers.dart';
 import '../../services/api_service.dart';
 import '../../widgets/guest/pg_card.dart';
+import '../../widgets/guest/city_filter_bar.dart';
 import '../../widgets/guest/pg_detail_modal.dart';
 import '../../models/pg_model.dart';
 import '../../widgets/common/snackbar_helper.dart';
@@ -28,6 +29,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
+  String _selectedCity = kAllCities;
   bool _isFocused = false;
   bool _isRefreshing = false;
   bool _isLoading = true;
@@ -72,14 +74,15 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
     super.dispose();
   }
 
-  Future<void> _loadPGs({String? search}) async {
+  Future<void> _loadPGs() async {
     setState(() => _isLoading = true);
     try {
-      final response = await _api.getPublicPGs(search: search);
+      // Always load every PG; search and city filtering happen on screen.
+      final response = await _api.getPublicPGs();
       if (response['success'] && response['data'] != null) {
         final data = response['data'] as List;
         _allPgs = data.map((pg) => PgModel.fromJson(pg)).toList();
-        _searchResults = _allPgs;
+        _searchResults = _matching();
         // Enrich with floors so vacant = completely empty rooms only
         await _enrichPgsWithEmptyRooms();
       } else {
@@ -128,18 +131,25 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
     });
     await Future.wait(futures);
     if (mounted) {
-      setState(() {
-        _searchResults = _searchQuery.isEmpty
-            ? List.from(_allPgs)
-            : _allPgs.where((pg) {
-                final q = _searchQuery.toLowerCase();
-                return pg.name.toLowerCase().contains(q) ||
-                    pg.location.toLowerCase().contains(q) ||
-                    pg.amenityNames.any((a) => a.toLowerCase().contains(q)) ||
-                    pg.rent.toString().contains(q);
-              }).toList();
-      });
+      setState(() => _searchResults = _matching());
     }
+  }
+
+  /// PGs that match both the chosen city and the typed text.
+  List<PgModel> _matching() {
+    if (_selectedCity != kAllCities && !_allPgs.any((pg) => pgInCity(pg, _selectedCity))) {
+      _selectedCity = kAllCities;
+    }
+    final q = _searchQuery.toLowerCase();
+    return _allPgs.where((pg) {
+      if (!pgInCity(pg, _selectedCity)) return false;
+      return q.isEmpty ||
+          pg.name.toLowerCase().contains(q) ||
+          pg.city.toLowerCase().contains(q) ||
+          pg.location.toLowerCase().contains(q) ||
+          pg.amenityNames.any((a) => a.toLowerCase().contains(q)) ||
+          pg.rent.toString().contains(q);
+    }).toList();
   }
 
   void _openDrawer() {
@@ -149,7 +159,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
 
   Future<void> _handleRefresh() async {
     setState(() => _isRefreshing = true);
-    await _loadPGs(search: _searchQuery.isNotEmpty ? _searchQuery : null);
+    await _loadPGs();
     if (mounted) {
       setState(() => _isRefreshing = false);
     }
@@ -158,17 +168,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
   void _performSearch(String query) {
     setState(() {
       _searchQuery = query;
-      if (query.isEmpty) {
-        _searchResults = _allPgs;
-      } else {
-        final q = query.toLowerCase();
-        _searchResults = _allPgs.where((pg) {
-          return pg.name.toLowerCase().contains(q) ||
-              pg.location.toLowerCase().contains(q) ||
-              pg.amenityNames.any((a) => a.toLowerCase().contains(q)) ||
-              pg.rent.toString().contains(q);
-        }).toList();
-      }
+      _searchResults = _matching();
     });
   }
 
@@ -347,7 +347,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
                       focusNode: _searchFocusNode,
                       style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
-                        hintText: 'Search by name, location, rent...',
+                        hintText: 'Search by name, city, rent...',
                         hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 13),
                         prefixIcon: Icon(
                           Icons.search_rounded,
@@ -399,6 +399,16 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
                     ),
                   ),
                 ),
+
+                CityFilterBar(
+                  cities: citiesOf(_allPgs),
+                  selected: _selectedCity,
+                  onSelected: (city) => setState(() {
+                    _selectedCity = city;
+                    _searchResults = _matching();
+                  }),
+                ),
+                if (citiesOf(_allPgs).isNotEmpty) const SizedBox(height: 6),
 
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),

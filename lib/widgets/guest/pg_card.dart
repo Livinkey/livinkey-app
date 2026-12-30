@@ -209,7 +209,7 @@ class _PgCardState extends State<PgCard> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    pg.location,
+                    pg.city.isEmpty ? pg.location : '${pg.city} · ${pg.location}',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.4),
                       fontSize: 10,

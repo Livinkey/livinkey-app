@@ -72,6 +72,7 @@ class _PgDetailModalState extends State<PgDetailModal> {
       id: detail.id,
       name: detail.name.isNotEmpty ? detail.name : listVersion.name,
       location: detail.location.isNotEmpty ? detail.location : listVersion.location,
+      city: detail.city.isNotEmpty ? detail.city : listVersion.city,
       rating: detail.rating > 0 ? detail.rating : listVersion.rating,
       totalRooms: detail.totalRooms > 0 ? detail.totalRooms : listVersion.totalRooms,
       totalCapacity: detail.totalCapacity > 0 ? detail.totalCapacity : listVersion.totalCapacity,
@@ -292,6 +293,7 @@ class _PgDetailModalState extends State<PgDetailModal> {
     final String message =
         'Hello Livinkey! I would like to book a PG.\n'
         'PG Name: ${_pg.name}\n'
+        '${_pg.city.isEmpty ? '' : 'City: ${_pg.city}\n'}'
         'Location: ${_pg.location}\n'
         'Rent: ₹${(_pg.offerRent ?? _pg.rent).toStringAsFixed(0)}/month'
         '${_pg.offerRent != null ? ' (offer price, regular ₹${_pg.rent.toStringAsFixed(0)})' : ''}\n'
@@ -432,7 +434,7 @@ class _PgDetailModalState extends State<PgDetailModal> {
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    _pg.location,
+                                    _pg.city.isEmpty ? _pg.location : '${_pg.city} · ${_pg.location}',
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.5),
                                       fontSize: 14,

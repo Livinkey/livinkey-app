@@ -16,6 +16,7 @@ import '../../services/upi_payment_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/tenant/payment_chip.dart';
 import '../../widgets/tenant/bill_breakdown_card.dart';
+import '../../widgets/tenant/meter_history_section.dart';
 import '../../widgets/tenant/upi_app_sheet.dart';
 import '../../widgets/tenant/room_payment_card.dart';
 import '../../widgets/tenant/receipt_sheet.dart';
@@ -50,6 +51,7 @@ class _PaymentsScreenState extends State<PaymentsScreen>
 
   BillModel? _currentBill;
   PaymentHistory? _paymentHistory;
+  List<MeterReading> _meterReadings = [];
 
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _partialAmountController = TextEditingController();
@@ -174,6 +176,7 @@ class _PaymentsScreenState extends State<PaymentsScreen>
     if (!silent) setState(() => _isLoading = true);
     try {
       final historyFuture = _api.getPaymentHistory(); // runs alongside the bill request
+      final meterFuture = _api.getMeterHistory();
       final billResponse = await _api.getCurrentBill();
       if (billResponse['success'] == true && billResponse['data'] != null) {
         final billData = billResponse['data']['bill'];
@@ -194,6 +197,14 @@ class _PaymentsScreenState extends State<PaymentsScreen>
         // previously loaded bill so a soft-deleted bill cannot remain on
         // screen after refresh/reload.
         _currentBill = null;
+      }
+
+      final meterResponse = await meterFuture;
+      if (meterResponse['success'] == true && meterResponse['data'] is List) {
+        _meterReadings = (meterResponse['data'] as List)
+            .whereType<Map>()
+            .map((e) => MeterReading.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       }
 
       final historyResponse = await historyFuture;
@@ -429,7 +440,18 @@ class _PaymentsScreenState extends State<PaymentsScreen>
                     _buildQRSection(),
                     const SizedBox(height: 16),
 
-                    if (_currentBill?.hasMeterImages == true)
+                    if (_meterReadings.isNotEmpty) ...[
+                      MeterHistorySection(
+                        readings: _meterReadings,
+                        currentBillId: _currentBill?.id,
+                        onOpenPhoto: (url, label) => _showMeterFullScreen(url, label: label),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+
+                    // Fallback: the current bill's photos, if the history does not list that bill.
+                    if (_currentBill?.hasMeterImages == true &&
+                        !_meterReadings.any((r) => r.billId == _currentBill!.id))
                       Column(
                         children: [
                           Row(
