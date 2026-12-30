@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../utils/constants.dart';
 import '../../utils/helpers.dart';
 import '../../services/api_service.dart';
-import '../../widgets/guest/pg_card.dart';
+import '../../widgets/guest/pg_list.dart';
 import '../../widgets/guest/city_filter_bar.dart';
 import '../../widgets/guest/pg_detail_modal.dart';
 import '../../models/pg_model.dart';
@@ -42,19 +42,15 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
-      duration: kFadeDuration,
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.04),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
-    );
+    _fadeController = AnimationController(duration: kFadeDuration, vsync: this);
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeOut));
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(
+          CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
+        );
     _searchFocusNode.addListener(() {
       setState(() {
         _isFocused = _searchFocusNode.hasFocus;
@@ -109,7 +105,8 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
     final futures = _allPgs.asMap().entries.map((entry) async {
       final index = entry.key;
       final pg = entry.value;
-      if (pg.floors.isNotEmpty || pg.vacantRooms != null) return; // server already sent the count
+      if (pg.floors.isNotEmpty || pg.vacantRooms != null)
+        return; // server already sent the count
       try {
         final response = await _api.getPublicPGDetails(pg.id);
         if (response['success'] == true && response['data'] != null) {
@@ -117,11 +114,17 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
           if (detail.floors.isNotEmpty && mounted) {
             _allPgs[index] = pg.copyWith(
               totalRooms: pg.totalRooms > 0 ? pg.totalRooms : detail.totalRooms,
-              totalCapacity: pg.totalCapacity > 0 ? pg.totalCapacity : detail.totalCapacity,
-              totalOccupied: pg.totalOccupied > 0 ? pg.totalOccupied : detail.totalOccupied,
+              totalCapacity: pg.totalCapacity > 0
+                  ? pg.totalCapacity
+                  : detail.totalCapacity,
+              totalOccupied: pg.totalOccupied > 0
+                  ? pg.totalOccupied
+                  : detail.totalOccupied,
               coverImage: pg.coverImage ?? detail.coverImage,
               images: pg.images.isNotEmpty ? pg.images : detail.images,
-              amenityNames: pg.amenityNames.isNotEmpty ? pg.amenityNames : detail.amenityNames,
+              amenityNames: pg.amenityNames.isNotEmpty
+                  ? pg.amenityNames
+                  : detail.amenityNames,
               floors: detail.floors,
               reviews: pg.reviews.isNotEmpty ? pg.reviews : detail.reviews,
             );
@@ -137,7 +140,8 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
 
   /// PGs that match both the chosen city and the typed text.
   List<PgModel> _matching() {
-    if (_selectedCity != kAllCities && !_allPgs.any((pg) => pgInCity(pg, _selectedCity))) {
+    if (_selectedCity != kAllCities &&
+        !_allPgs.any((pg) => pgInCity(pg, _selectedCity))) {
       _selectedCity = kAllCities;
     }
     final q = _searchQuery.toLowerCase();
@@ -188,6 +192,8 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
 
     final double bottomNavHeight = 76.0;
     final double bottomSafeArea = MediaQuery.of(context).padding.bottom;
+    // Screen height, not body height: opening the keyboard must not switch layouts.
+    final bool compact = MediaQuery.of(context).size.height < 700;
 
     if (_isLoading) {
       return Scaffold(
@@ -249,7 +255,11 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white.withOpacity(0.08)),
             ),
-            child: const Icon(Icons.menu_rounded, color: Colors.white, size: 20),
+            child: const Icon(
+              Icons.menu_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
           onPressed: _openDrawer,
         ),
@@ -317,8 +327,9 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
           opacity: _fadeAnimation,
           child: SlideTransition(
             position: _slideAnimation,
-            child: Column(
-              children: [
+            child: CollapsingHeaderBody(
+              compact: compact,
+              header: [
                 // Compact search bar so results list gets more space
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
@@ -330,28 +341,51 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: _isFocused
-                            ? [kLivinkeyGreen.withOpacity(0.10), kLivinkeyGreen.withOpacity(0.03)]
-                            : [Colors.white.withOpacity(0.05), Colors.white.withOpacity(0.02)],
+                            ? [
+                                kLivinkeyGreen.withOpacity(0.10),
+                                kLivinkeyGreen.withOpacity(0.03),
+                              ]
+                            : [
+                                Colors.white.withOpacity(0.05),
+                                Colors.white.withOpacity(0.02),
+                              ],
                       ),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: _isFocused ? kLivinkeyGreen.withOpacity(0.45) : Colors.white.withOpacity(0.08),
+                        color: _isFocused
+                            ? kLivinkeyGreen.withOpacity(0.45)
+                            : Colors.white.withOpacity(0.08),
                         width: _isFocused ? 1.5 : 1,
                       ),
                       boxShadow: _isFocused
-                          ? [BoxShadow(color: kLivinkeyGreen.withOpacity(0.12), blurRadius: 14, offset: const Offset(0, 4))]
+                          ? [
+                              BoxShadow(
+                                color: kLivinkeyGreen.withOpacity(0.12),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
                           : [],
                     ),
                     child: TextField(
                       controller: _searchController,
                       focusNode: _searchFocusNode,
-                      style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'Search by name, city, rent...',
-                        hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 13),
+                        hintStyle: TextStyle(
+                          color: Colors.white.withOpacity(0.3),
+                          fontSize: 13,
+                        ),
                         prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: _isFocused ? kLivinkeyGreen : kLivinkeyGreen.withOpacity(0.6),
+                          color: _isFocused
+                              ? kLivinkeyGreen
+                              : kLivinkeyGreen.withOpacity(0.6),
                           size: 20,
                         ),
                         suffixIcon: _searchQuery.isNotEmpty
@@ -390,7 +424,10 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
                         ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         isDense: true,
                       ),
                       onChanged: (value) {
@@ -436,75 +473,61 @@ class _GuestSearchScreenState extends State<GuestSearchScreen>
                 ),
 
                 const SizedBox(height: 8),
-
-                // Main results area – Expanded for maximum scroll space
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, bottomNavHeight + bottomSafeArea + 4),
-                    child: _searchResults.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(20),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.04),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.search_off_rounded,
-                                    color: Colors.white.withOpacity(0.15),
-                                    size: 48,
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  'No PGs found',
-                                  style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 14.5, fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Try adjusting your search',
-                                  style: TextStyle(color: Colors.white.withOpacity(0.2), fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          )
-                        : GridView.builder(
-                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                            padding: const EdgeInsets.only(bottom: 12),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: MediaQuery.of(context).size.width < 360 ? 1 : 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: MediaQuery.of(context).size.width < 360 ? 1.35 : 0.78,
-                            ),
-                            itemCount: _searchResults.length,
-                            itemBuilder: (context, index) {
-                              return TweenAnimationBuilder<double>(
-                                duration: Duration(milliseconds: 280 + (index * 40)),
-                                curve: Curves.easeOutCubic,
-                                tween: Tween(begin: 0.0, end: 1.0),
-                                builder: (context, value, child) {
-                                  return Opacity(
-                                    opacity: value,
-                                    child: Transform.translate(
-                                      offset: Offset(0, 12 * (1 - value)),
-                                      child: child,
-                                    ),
-                                  );
-                                },
-                                child: PgCard(
-                                  pg: _searchResults[index],
-                                  onTap: () => _showPgDetail(_searchResults[index]),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ),
               ],
+              content: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  compact
+                      ? bottomSafeArea + 4
+                      : bottomNavHeight + bottomSafeArea + 4,
+                ),
+                child: _searchResults.isEmpty
+                    ? Center(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.04),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.search_off_rounded,
+                                  color: Colors.white.withOpacity(0.15),
+                                  size: 48,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                'No PGs found',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.4),
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Try adjusting your search',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.2),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : PgList(
+                        pgs: _searchResults,
+                        onTap: _showPgDetail,
+                        compact: compact,
+                      ),
+              ),
             ),
           ),
         ),
@@ -520,7 +543,8 @@ class _PulsingDot extends StatefulWidget {
   State<_PulsingDot> createState() => _PulsingDotState();
 }
 
-class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
+class _PulsingDotState extends State<_PulsingDot>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
@@ -535,9 +559,10 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.4, end: 1.0).animate(
-        CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-      ),
+      opacity: Tween<double>(
+        begin: 0.4,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
       child: const Icon(Icons.circle, color: Color(0xFFFF9800), size: 8),
     );
   }

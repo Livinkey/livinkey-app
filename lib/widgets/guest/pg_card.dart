@@ -1,5 +1,6 @@
 // lib/widgets/guest/pg_card.dart
 import 'package:flutter/material.dart';
+
 import '../../utils/constants.dart';
 import '../../models/pg_model.dart';
 import 'offer_widgets.dart';
@@ -9,11 +10,7 @@ class PgCard extends StatefulWidget {
   final PgModel pg;
   final VoidCallback onTap;
 
-  const PgCard({
-    super.key,
-    required this.pg,
-    required this.onTap,
-  });
+  const PgCard({super.key, required this.pg, required this.onTap});
 
   @override
   State<PgCard> createState() => _PgCardState();
@@ -46,217 +43,251 @@ class _PgCardState extends State<PgCard> {
             ],
           ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.08),
-            width: 1,
-          ),
+          border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
         ),
+        // Image and text at the top, stats and price at the bottom, so cards
+        // in the same row line up even when only one has an offer.
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image with status badge
-            Stack(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // FIXED: Use coverImage if available, otherwise show placeholder
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
-                  ),
-                  child: pg.coverImage != null
-                      ? Image.network(
-                          optimizedImageUrl(pg.coverImage!, width: 600),
-                          cacheWidth: 600,
-                          height: 120,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              height: 120,
-                              width: double.infinity,
-                              color: kLivinkeyGreen.withOpacity(0.1),
-                              child: Icon(
-                                Icons.home_work_rounded,
-                                color: kLivinkeyGreen.withOpacity(0.3),
-                                size: 48,
+                // Image with status badge
+                Stack(
+                  children: [
+                    // FIXED: Use coverImage if available, otherwise show placeholder
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16),
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: 1.45,
+                        child: pg.coverImage != null
+                            ? Image.network(
+                                optimizedImageUrl(pg.coverImage!, width: 600),
+                                cacheWidth: 600,
+                                height: double.infinity,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    height: double.infinity,
+                                    width: double.infinity,
+                                    color: kLivinkeyGreen.withOpacity(0.1),
+                                    child: Icon(
+                                      Icons.home_work_rounded,
+                                      color: kLivinkeyGreen.withOpacity(0.3),
+                                      size: 48,
+                                    ),
+                                  );
+                                },
+                              )
+                            : Container(
+                                height: double.infinity,
+                                width: double.infinity,
+                                color: kLivinkeyGreen.withOpacity(0.1),
+                                child: Icon(
+                                  Icons.home_work_rounded,
+                                  color: kLivinkeyGreen.withOpacity(0.3),
+                                  size: 48,
+                                ),
                               ),
-                            );
-                          },
-                        )
-                      : Container(
-                          height: 120,
-                          width: double.infinity,
-                          color: kLivinkeyGreen.withOpacity(0.1),
-                          child: Icon(
-                            Icons.home_work_rounded,
-                            color: kLivinkeyGreen.withOpacity(0.3),
-                            size: 48,
+                      ),
+                    ),
+                    // Offer ribbon (only when an admin has a live offer on this PG)
+                    if (pg.hasOffer)
+                      Positioned(
+                        left: 0,
+                        right: 8,
+                        bottom: 8,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(0xFFE8590C), Color(0xFFF59F00)],
+                              ),
+                              borderRadius: BorderRadius.only(
+                                topRight: Radius.circular(12),
+                                bottomRight: Radius.circular(12),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.local_offer_rounded,
+                                  color: Colors.white,
+                                  size: 11,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    pg.bestOffer!.headline +
+                                        (pg.liveOffers.length > 1
+                                            ? '  +${pg.liveOffers.length - 1}'
+                                            : ''),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                ),
-                // FIXED: Use statusText instead of status
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isVacant ? kLivinkeyGreen : Colors.red,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      statusText,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ),
-                ),
-                // Offer ribbon (only when an admin has a live offer on this PG)
-                if (pg.hasOffer)
-                  Positioned(
-                    left: 0,
-                    bottom: 8,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFE8590C), Color(0xFFF59F00)],
-                        ),
-                        borderRadius: BorderRadius.only(
-                          topRight: Radius.circular(12),
-                          bottomRight: Radius.circular(12),
-                        ),
-                      ),
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      right: 8,
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.local_offer_rounded,
-                            color: Colors.white,
-                            size: 11,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isVacant ? kLivinkeyGreen : Colors.red,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                statusText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            pg.bestOffer!.headline +
-                                (pg.liveOffers.length > 1
-                                    ? '  +${pg.liveOffers.length - 1}'
-                                    : ''),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  color: Colors.amber,
+                                  size: 12,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  pg.rating.toStringAsFixed(1),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                // Rating
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.7),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Colors.amber,
-                          size: 12,
+                  ],
+                ),
+                // Details
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        pg.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(width: 2),
-                        Text(
-                          pg.rating.toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        pg.city.isEmpty
+                            ? pg.location
+                            : '${pg.city} · ${pg.location}',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.4),
+                          fontSize: 10,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (pg.hasOffer) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF59F00).withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: const Color(0xFFF59F00).withOpacity(0.35),
+                            ),
+                          ),
+                          child: Text(
+                            pg.bestOffer!.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFFFB84D),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
+                        // Live counter, e.g. "Ends in 7h 12m"
+                        if (pg.bestOffer!.endsAt != null) ...[
+                          const SizedBox(height: 4),
+                          OfferCountdown(
+                            offer: pg.bestOffer!,
+                            // When it hits zero the card redraws without the offer
+                            onExpired: () {
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                        ],
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ],
             ),
-            // Details
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    pg.name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    pg.city.isEmpty ? pg.location : '${pg.city} · ${pg.location}',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.4),
-                      fontSize: 10,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (pg.hasOffer) ...[
-                    const SizedBox(height: 6),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF59F00).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: const Color(0xFFF59F00).withOpacity(0.35),
-                        ),
-                      ),
-                      child: Text(
-                        pg.bestOffer!.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFFFFB84D),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    // Live counter, e.g. "Ends in 7h 12m"
-                    if (pg.bestOffer!.endsAt != null) ...[
-                      const SizedBox(height: 4),
-                      OfferCountdown(
-                        offer: pg.bestOffer!,
-                        // When it hits zero the card redraws without the offer
-                        onExpired: () {
-                          if (mounted) setState(() {});
-                        },
-                      ),
-                    ],
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
+                  // Wraps onto a second line on narrow cards
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Icon(
                         Icons.meeting_room_rounded,
@@ -321,6 +352,7 @@ class _PgCardState extends State<PgCard> {
                                 ),
                               ),
                       ),
+                      const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,

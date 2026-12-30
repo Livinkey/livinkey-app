@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:livinkey/models/auth_models.dart';
 import '../services/api_service.dart';
+import 'app_badge.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -82,6 +83,8 @@ class NotificationService {
         if (count != null) {
           _unreadCount = _safeParseInt(count);
           _unreadCountController.add(_unreadCount);
+          // Only on a confirmed server count, so being offline changes nothing.
+          await AppBadge.set(_unreadCount);
         }
       }
 
@@ -96,6 +99,7 @@ class NotificationService {
           if (listUnread > _unreadCount) {
             _unreadCount = listUnread;
             _unreadCountController.add(_unreadCount);
+            await AppBadge.set(_unreadCount);
           }
           _notificationsController.add(List.from(_notifications));
         }
@@ -115,6 +119,8 @@ class NotificationService {
         if (count != null) {
           _unreadCount = _safeParseInt(count);
           _unreadCountController.add(_unreadCount);
+          // Only on a confirmed server count, so being offline changes nothing.
+          await AppBadge.set(_unreadCount);
         }
       }
 
@@ -129,6 +135,7 @@ class NotificationService {
           if (listUnread > _unreadCount) {
             _unreadCount = listUnread;
             _unreadCountController.add(_unreadCount);
+            await AppBadge.set(_unreadCount);
           }
           _notificationsController.add(List.from(_notifications));
         }
@@ -180,6 +187,7 @@ class NotificationService {
         _unreadCount = _unreadCount > 0 ? _unreadCount - 1 : 0;
         _unreadCountController.add(_unreadCount);
         _notificationsController.add(List.from(_notifications));
+        await AppBadge.set(_unreadCount);
       }
       await refresh(isTenant: isTenant);
     } catch (e) {
@@ -201,6 +209,7 @@ class NotificationService {
       _unreadCount = 0;
       _unreadCountController.add(0);
       _notificationsController.add(List.from(_notifications));
+      await AppBadge.set(0);
       await refresh(isTenant: isTenant);
     } catch (e) {
       // ignore

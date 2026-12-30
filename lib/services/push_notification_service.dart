@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:app_badge_plus/app_badge_plus.dart';
+import 'app_badge.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
@@ -324,8 +324,6 @@ class PushNotificationService {
       details,
       payload: payload,
     );
-
-    await _updateAppBadge();
   }
 
   String _encodePayload(Map<String, dynamic> data) {
@@ -371,7 +369,13 @@ class PushNotificationService {
       // their home, where new notifications are listed.
       try {
         final prefs = await SharedPreferences.getInstance();
-        if ((prefs.getString('lk_role') ?? 'tenant') == 'guest') return;
+        final isGuest = (prefs.getString('lk_role') ?? 'tenant') == 'guest';
+        // Opening a push counts as reading it (needs notification_id in the push data).
+        final id = int.tryParse('${data['notification_id'] ?? ''}');
+        if (id != null) {
+          unawaited(NotificationService().markAsRead(id, isTenant: !isGuest));
+        }
+        if (isGuest) return;
       } catch (_) {}
 
       switch (type) {
@@ -418,33 +422,6 @@ class PushNotificationService {
     tryNavigate();
   }
 
-  Future<void> _updateAppBadge() async {
-    try {
-      if (Platform.isIOS) return;
-
-      bool isSupported = false;
-      try {
-        isSupported = await AppBadgePlus.isSupported();
-      } catch (e) {
-        return;
-      }
-
-      if (!isSupported) return;
-
-      final prefs = await SharedPreferences.getInstance();
-      final role = prefs.getString('lk_role') ?? 'tenant';
-      final isTenant = role != 'guest';
-
-      final count = isTenant
-          ? await _api.getUnreadTenantCount()
-          : await _api.getUnreadGuestCount();
-      final unreadCount = count['unreadCount'] ?? count['unread_count'] ?? 0;
-      await AppBadgePlus.updateBadge(unreadCount is int ? unreadCount : int.tryParse(unreadCount.toString()) ?? 0);
-    } catch (e) {
-      // ignore
-    }
-  }
-
   Future<String?> getToken() async {
     if (_fcmToken != null) return _fcmToken;
     final prefs = await SharedPreferences.getInstance();
@@ -452,6 +429,8 @@ class PushNotificationService {
   }
 
   Future<void> removeToken() async {
+    // Logged out: nobody's unread number should stay on the icon.
+    await AppBadge.set(0);
     final prefs = await SharedPreferences.getInstance();
     final token = _fcmToken ?? prefs.getString('fcm_token');
     // Tell the server this person logged out on this phone (the app itself
@@ -469,7 +448,6 @@ class PushNotificationService {
       // "Last opened" heartbeat + heals any registration that failed earlier.
       unawaited(registerDevice());
       await NotificationService().refresh(isTenant: isTenant);
-      await _updateAppBadge();
     } catch (_) {}
   }
 }

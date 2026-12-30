@@ -246,6 +246,8 @@ class TenantScreenState extends State<TenantScreen> with WidgetsBindingObserver 
       // Keeps "last opened" accurate and re-registers the device if an
       // earlier attempt failed.
       PushNotificationService().registerDevice();
+      // Re-sync the bell and the app icon number (e.g. read on another device).
+      NotificationService().refresh(isTenant: true);
       // Re-run the same serialized queue when returning to the app.
       // Agreement always has priority over unread notifications.
       Future<void>.delayed(const Duration(milliseconds: 300), () {

@@ -6,7 +6,7 @@ import '../../utils/helpers.dart';
 import '../../services/api_service.dart';
 import '../../services/app_events.dart';
 import '../../services/notification_service.dart';
-import '../../widgets/guest/pg_card.dart';
+import '../../widgets/guest/pg_list.dart';
 import '../../widgets/guest/city_filter_bar.dart';
 import '../../widgets/guest/pg_detail_modal.dart';
 import '../../models/pg_model.dart';
@@ -37,9 +37,9 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
   bool _isRefreshing = false;
   bool _isLoading = true;
   bool _isTenantViewingAsGuest = false;
-  String? _profilePicture;  // ============================================================
-                            // ADDED: Profile picture for tenants viewing as guest
-                            // ============================================================
+  String? _profilePicture; // ============================================================
+  // ADDED: Profile picture for tenants viewing as guest
+  // ============================================================
   String _placeholderInitials = '';
 
   final ApiService _api = ApiService();
@@ -53,19 +53,15 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
   void initState() {
     super.initState();
     AppEvents.refreshTick.addListener(_onAppRefresh);
-    _fadeController = AnimationController(
-      duration: kFadeDuration,
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.04),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
-    );
+    _fadeController = AnimationController(duration: kFadeDuration, vsync: this);
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeOut));
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(
+          CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
+        );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fadeController.forward();
       _loadData();
@@ -92,19 +88,21 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
       final pgsFuture = _api.getPublicPGs();
       try {
         final dashRes = await dashFuture;
-        
+
         if (dashRes['success'] == true) {
           final data = dashRes['data'];
           if (data != null && data is Map<String, dynamic>) {
-            _guestName = data['name']?.toString() ?? 
-                        data['full_name']?.toString() ?? 
-                        'Guest User';
+            _guestName =
+                data['name']?.toString() ??
+                data['full_name']?.toString() ??
+                'Guest User';
             // Always use local device time for greeting (API greeting can be wrong timezone)
             _greeting = getTimeOfDay();
             _totalPGs = data['total_pgs'] ?? 0;
-            _isTenantViewingAsGuest = data['is_tenant_viewing_as_guest'] ?? false;
+            _isTenantViewingAsGuest =
+                data['is_tenant_viewing_as_guest'] ?? false;
             _placeholderInitials = data['placeholder_initials'] ?? '';
-            
+
             // ============================================================
             // FIXED: Only get profile picture if tenant is viewing as guest
             // Real guests should NOT have a profile picture
@@ -112,7 +110,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
             if (_isTenantViewingAsGuest) {
               _profilePicture = data['profile_picture']?.toString();
             } else {
-              _profilePicture = null;  // Real guests have no profile picture
+              _profilePicture = null; // Real guests have no profile picture
             }
           }
         }
@@ -127,18 +125,19 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
 
       try {
         final pgsRes = await pgsFuture;
-        
+
         if (pgsRes['success'] == true && pgsRes['data'] != null) {
           final data = pgsRes['data'];
           if (data is List) {
             _allPgs = data.map((pg) => PgModel.fromJson(pg)).toList();
-            _vacantCount = pgsRes['vacant_count'] ?? 
-                           _allPgs.where((pg) => pg.statusText == 'Vacant').length;
-            
+            _vacantCount =
+                pgsRes['vacant_count'] ??
+                _allPgs.where((pg) => pg.statusText == 'Vacant').length;
+
             if (_totalPGs == 0) {
               _totalPGs = _allPgs.length;
             }
-            
+
             _applyFilter();
             // Enrich with floors so vacant = completely empty rooms only
             _enrichPgsWithEmptyRooms(); // background; list is already visible
@@ -146,7 +145,9 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
             if (data is Map<String, dynamic> && data['data'] is List) {
               final innerData = data['data'] as List;
               _allPgs = innerData.map((pg) => PgModel.fromJson(pg)).toList();
-              _vacantCount = _allPgs.where((pg) => pg.statusText == 'Vacant').length;
+              _vacantCount = _allPgs
+                  .where((pg) => pg.statusText == 'Vacant')
+                  .length;
               if (_totalPGs == 0) {
                 _totalPGs = _allPgs.length;
               }
@@ -173,15 +174,22 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
       }
 
       // Notifications must not hold up the PG list.
-      NotificationService().refresh(isTenant: _isTenantViewingAsGuest).catchError((_) {});
-      
+      NotificationService()
+          .refresh(isTenant: _isTenantViewingAsGuest)
+          .catchError((_) {});
+
       if (_allPgs.isEmpty && _totalPGs == 0) {
-        SnackbarHelper.showWarning(context, 'No PGs available at the moment. Please try again later.');
+        SnackbarHelper.showWarning(
+          context,
+          'No PGs available at the moment. Please try again later.',
+        );
       }
-      
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Unable to load PGs right now. Please pull to refresh or try again later.');
+        SnackbarHelper.showError(
+          context,
+          'Unable to load PGs right now. Please pull to refresh or try again later.',
+        );
       }
     } finally {
       if (mounted) {
@@ -193,12 +201,16 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
   void _applyFilter() {
     setState(() {
       // A city that no longer has PGs falls back to "All".
-      if (_selectedCity != kAllCities && !_allPgs.any((pg) => pgInCity(pg, _selectedCity))) {
+      if (_selectedCity != kAllCities &&
+          !_allPgs.any((pg) => pgInCity(pg, _selectedCity))) {
         _selectedCity = kAllCities;
       }
       _filteredPgs = _allPgs
           .where((pg) => pgInCity(pg, _selectedCity))
-          .where((pg) => _selectedFilter == 'All' || pg.statusText == _selectedFilter)
+          .where(
+            (pg) =>
+                _selectedFilter == 'All' || pg.statusText == _selectedFilter,
+          )
           .toList();
     });
   }
@@ -210,7 +222,8 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
     final futures = _allPgs.asMap().entries.map((entry) async {
       final index = entry.key;
       final pg = entry.value;
-      if (pg.floors.isNotEmpty || pg.vacantRooms != null) return; // server already sent the count
+      if (pg.floors.isNotEmpty || pg.vacantRooms != null)
+        return; // server already sent the count
       try {
         final response = await _api.getPublicPGDetails(pg.id);
         if (response['success'] == true && response['data'] != null) {
@@ -218,11 +231,17 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
           if (detail.floors.isNotEmpty && mounted) {
             _allPgs[index] = pg.copyWith(
               totalRooms: pg.totalRooms > 0 ? pg.totalRooms : detail.totalRooms,
-              totalCapacity: pg.totalCapacity > 0 ? pg.totalCapacity : detail.totalCapacity,
-              totalOccupied: pg.totalOccupied > 0 ? pg.totalOccupied : detail.totalOccupied,
+              totalCapacity: pg.totalCapacity > 0
+                  ? pg.totalCapacity
+                  : detail.totalCapacity,
+              totalOccupied: pg.totalOccupied > 0
+                  ? pg.totalOccupied
+                  : detail.totalOccupied,
               coverImage: pg.coverImage ?? detail.coverImage,
               images: pg.images.isNotEmpty ? pg.images : detail.images,
-              amenityNames: pg.amenityNames.isNotEmpty ? pg.amenityNames : detail.amenityNames,
+              amenityNames: pg.amenityNames.isNotEmpty
+                  ? pg.amenityNames
+                  : detail.amenityNames,
               floors: detail.floors,
               reviews: pg.reviews.isNotEmpty ? pg.reviews : detail.reviews,
             );
@@ -302,6 +321,8 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
     final double logoSize = _getLogoSize(context);
     final double bottomNavHeight = 76.0;
     final double bottomSafeArea = MediaQuery.of(context).padding.bottom;
+    // Screen height, not body height: opening the keyboard must not switch layouts.
+    final bool compact = MediaQuery.of(context).size.height < 700;
 
     if (_isLoading) {
       return Scaffold(
@@ -365,7 +386,11 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white.withOpacity(0.08)),
             ),
-            child: const Icon(Icons.menu_rounded, color: Colors.white, size: 20),
+            child: const Icon(
+              Icons.menu_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
           onPressed: _openDrawer,
         ),
@@ -383,64 +408,75 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withOpacity(0.08)),
               ),
-              child: const Icon(Icons.feedback_rounded, color: Colors.white, size: 22),
+              child: const Icon(
+                Icons.feedback_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
             onPressed: _openFeedback,
           ),
           const _NotificationBell(),
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _isTenantViewingAsGuest 
-                      ? kLivinkeyGreen.withOpacity(0.22)
-                      : const Color(0xFFFF9800).withOpacity(0.22),
-                  _isTenantViewingAsGuest 
-                      ? kLivinkeyGreen.withOpacity(0.06)
-                      : const Color(0xFFFF9800).withOpacity(0.06),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: _isTenantViewingAsGuest 
-                    ? kLivinkeyGreen.withOpacity(0.25)
-                    : const Color(0xFFFF9800).withOpacity(0.25),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _isTenantViewingAsGuest 
-                      ? kLivinkeyGreen.withOpacity(0.12)
-                      : const Color(0xFFFF9800).withOpacity(0.12),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
+          // Very narrow phones: the body already says "Viewing as Guest".
+          if (MediaQuery.of(context).size.width >= 360)
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    _isTenantViewingAsGuest
+                        ? kLivinkeyGreen.withOpacity(0.22)
+                        : const Color(0xFFFF9800).withOpacity(0.22),
+                    _isTenantViewingAsGuest
+                        ? kLivinkeyGreen.withOpacity(0.06)
+                        : const Color(0xFFFF9800).withOpacity(0.06),
+                  ],
                 ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _PulsingDot(isTenantViewingAsGuest: _isTenantViewingAsGuest),
-                  const SizedBox(width: 6),
-                  Text(
-                    _isTenantViewingAsGuest ? 'Tenant (Guest)' : 'Guest',
-                    style: TextStyle(
-                      color: _isTenantViewingAsGuest 
-                          ? kLivinkeyGreen
-                          : const Color(0xFFFF9800),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: _isTenantViewingAsGuest
+                      ? kLivinkeyGreen.withOpacity(0.25)
+                      : const Color(0xFFFF9800).withOpacity(0.25),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _isTenantViewingAsGuest
+                        ? kLivinkeyGreen.withOpacity(0.12)
+                        : const Color(0xFFFF9800).withOpacity(0.12),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PulsingDot(
+                      isTenantViewingAsGuest: _isTenantViewingAsGuest,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _isTenantViewingAsGuest ? 'Tenant (Guest)' : 'Guest',
+                      style: TextStyle(
+                        color: _isTenantViewingAsGuest
+                            ? kLivinkeyGreen
+                            : const Color(0xFFFF9800),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
         ],
       ),
       body: RefreshIndicator(
@@ -451,9 +487,9 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
           opacity: _fadeAnimation,
           child: SlideTransition(
             position: _slideAnimation,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            child: CollapsingHeaderBody(
+              compact: compact,
+              header: [
                 // Compact header so the PG list gets maximum vertical space on small devices
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
@@ -486,7 +522,10 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                         padding: const EdgeInsets.only(left: 11),
                         child: ShaderMask(
                           shaderCallback: (bounds) => LinearGradient(
-                            colors: [Colors.white, Colors.white.withOpacity(0.85)],
+                            colors: [
+                              Colors.white,
+                              Colors.white.withOpacity(0.85),
+                            ],
                           ).createShader(bounds),
                           child: Text(
                             _guestName,
@@ -504,11 +543,16 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                       if (_isTenantViewingAsGuest)
                         Container(
                           margin: const EdgeInsets.only(top: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: kLivinkeyGreen.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: kLivinkeyGreen.withOpacity(0.2)),
+                            border: Border.all(
+                              color: kLivinkeyGreen.withOpacity(0.2),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -536,12 +580,18 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                 // More compact promo / stats card
                 Container(
                   margin: const EdgeInsets.fromLTRB(20, 10, 20, 2),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [kLivinkeyGreen.withOpacity(0.14), kLivinkeyGreen.withOpacity(0.02)],
+                      colors: [
+                        kLivinkeyGreen.withOpacity(0.14),
+                        kLivinkeyGreen.withOpacity(0.02),
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: kLivinkeyGreen.withOpacity(0.18)),
@@ -558,7 +608,9 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [kLivinkeyGreen, Color(0xFF66BB6A)]),
+                          gradient: const LinearGradient(
+                            colors: [kLivinkeyGreen, Color(0xFF66BB6A)],
+                          ),
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
@@ -568,7 +620,11 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.home_rounded, color: Colors.black, size: 18),
+                        child: const Icon(
+                          Icons.home_rounded,
+                          color: Colors.black,
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -576,7 +632,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _isTenantViewingAsGuest 
+                              _isTenantViewingAsGuest
                                   ? 'Browse PGs as Guest'
                                   : 'Find your perfect home',
                               style: TextStyle(
@@ -587,12 +643,12 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _totalPGs > 0 
+                              _totalPGs > 0
                                   ? '$_totalPGs PGs available right now'
                                   : 'No PGs available at the moment',
                               style: TextStyle(
-                                color: _totalPGs > 0 
-                                    ? Colors.white.withOpacity(0.55) 
+                                color: _totalPGs > 0
+                                    ? Colors.white.withOpacity(0.55)
                                     : Colors.orange.withOpacity(0.7),
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
@@ -603,11 +659,16 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                       ),
                       if (_vacantCount > 0)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: kLivinkeyGreen.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: kLivinkeyGreen.withOpacity(0.3)),
+                            border: Border.all(
+                              color: kLivinkeyGreen.withOpacity(0.3),
+                            ),
                           ),
                           child: Text(
                             '$_vacantCount Vacant',
@@ -642,7 +703,10 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                       children: [
                         _buildFilterChip('All', Icons.grid_view_rounded),
                         const SizedBox(width: 8),
-                        _buildFilterChip('Vacant', Icons.check_circle_outline_rounded),
+                        _buildFilterChip(
+                          'Vacant',
+                          Icons.check_circle_outline_rounded,
+                        ),
                         const SizedBox(width: 8),
                         _buildFilterChip('Full Occupied', Icons.block_rounded),
                       ],
@@ -650,94 +714,76 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
                   ),
                 ),
                 const SizedBox(height: 10),
-                // Main list area – Expanded so it occupies all remaining vertical space
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, bottomNavHeight + bottomSafeArea + 4),
-                    child: _filteredPgs.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(20),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.04),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.home_work_rounded,
-                                    color: Colors.white.withOpacity(0.15),
-                                    size: 48,
-                                  ),
+              ],
+              content: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  compact
+                      ? bottomSafeArea + 4
+                      : bottomNavHeight + bottomSafeArea + 4,
+                ),
+                child: _filteredPgs.isEmpty
+                    ? Center(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.04),
+                                  shape: BoxShape.circle,
                                 ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  _allPgs.isEmpty ? 'No PGs available' : 'No matching PGs',
+                                child: Icon(
+                                  Icons.home_work_rounded,
+                                  color: Colors.white.withOpacity(0.15),
+                                  size: 48,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                _allPgs.isEmpty
+                                    ? 'No PGs available'
+                                    : 'No matching PGs',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.4),
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _allPgs.isEmpty
+                                    ? 'Check back later for new listings'
+                                    : 'Try a different filter',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.2),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              TextButton(
+                                onPressed: _handleRefresh,
+                                child: const Text(
+                                  'Refresh',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.4),
-                                    fontSize: 14.5,
+                                    color: kLivinkeyGreen,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _allPgs.isEmpty 
-                                      ? 'Check back later for new listings' 
-                                      : 'Try a different filter',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.2),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                TextButton(
-                                  onPressed: _handleRefresh,
-                                  child: const Text(
-                                    'Refresh',
-                                    style: TextStyle(
-                                      color: kLivinkeyGreen,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : GridView.builder(
-                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                            padding: const EdgeInsets.only(bottom: 12),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: MediaQuery.of(context).size.width < 360 ? 1 : 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: MediaQuery.of(context).size.width < 360 ? 1.35 : 0.78,
-                            ),
-                            itemCount: _filteredPgs.length,
-                            itemBuilder: (context, index) {
-                              return TweenAnimationBuilder<double>(
-                                duration: Duration(milliseconds: 300 + (index * 40)),
-                                curve: Curves.easeOutCubic,
-                                tween: Tween(begin: 0.0, end: 1.0),
-                                builder: (context, value, child) {
-                                  return Opacity(
-                                    opacity: value,
-                                    child: Transform.translate(
-                                      offset: Offset(0, 12 * (1 - value)),
-                                      child: child,
-                                    ),
-                                  );
-                                },
-                                child: PgCard(
-                                  pg: _filteredPgs[index],
-                                  onTap: () => _showPgDetail(_filteredPgs[index]),
-                                ),
-                              );
-                            },
+                              ),
+                            ],
                           ),
-                  ),
-                ),
-              ],
+                        ),
+                      )
+                    : PgList(
+                        pgs: _filteredPgs,
+                        onTap: _showPgDetail,
+                        compact: compact,
+                      ),
+              ),
             ),
           ),
         ),
@@ -761,26 +807,45 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           gradient: isSelected
-              ? const LinearGradient(colors: [kLivinkeyGreen, Color(0xFF66BB6A)])
-              : LinearGradient(colors: [Colors.white.withOpacity(0.06), Colors.white.withOpacity(0.02)]),
+              ? const LinearGradient(
+                  colors: [kLivinkeyGreen, Color(0xFF66BB6A)],
+                )
+              : LinearGradient(
+                  colors: [
+                    Colors.white.withOpacity(0.06),
+                    Colors.white.withOpacity(0.02),
+                  ],
+                ),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: isSelected ? kLivinkeyGreen : Colors.white.withOpacity(0.08),
             width: isSelected ? 1.5 : 1,
           ),
           boxShadow: isSelected
-              ? [BoxShadow(color: kLivinkeyGreen.withOpacity(0.35), blurRadius: 14, offset: const Offset(0, 5))]
+              ? [
+                  BoxShadow(
+                    color: kLivinkeyGreen.withOpacity(0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
               : [],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: isSelected ? Colors.black : Colors.white.withOpacity(0.5)),
+            Icon(
+              icon,
+              size: 14,
+              color: isSelected ? Colors.black : Colors.white.withOpacity(0.5),
+            ),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? Colors.black : Colors.white.withOpacity(0.65),
+                color: isSelected
+                    ? Colors.black
+                    : Colors.white.withOpacity(0.65),
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
               ),
@@ -797,16 +862,15 @@ class _GuestHomeScreenState extends State<GuestHomeScreen>
 // ============================================================
 class _PulsingDot extends StatefulWidget {
   final bool isTenantViewingAsGuest;
-  
-  const _PulsingDot({
-    required this.isTenantViewingAsGuest,
-  });
+
+  const _PulsingDot({required this.isTenantViewingAsGuest});
 
   @override
   State<_PulsingDot> createState() => _PulsingDotState();
 }
 
-class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
+class _PulsingDotState extends State<_PulsingDot>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
@@ -821,13 +885,16 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.4, end: 1.0).animate(
-        CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-      ),
+      opacity: Tween<double>(
+        begin: 0.4,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
       child: Icon(
-        Icons.circle, 
-        color: widget.isTenantViewingAsGuest ? kLivinkeyGreen : const Color(0xFFFF9800), 
-        size: 8
+        Icons.circle,
+        color: widget.isTenantViewingAsGuest
+            ? kLivinkeyGreen
+            : const Color(0xFFFF9800),
+        size: 8,
       ),
     );
   }
@@ -863,12 +930,18 @@ class _NotificationBellState extends State<_NotificationBell> {
     return Stack(
       children: [
         IconButton(
-          icon: Icon(Icons.notifications_none_rounded, color: Colors.white.withOpacity(0.8), size: 26),
+          icon: Icon(
+            Icons.notifications_none_rounded,
+            color: Colors.white.withOpacity(0.8),
+            size: 26,
+          ),
           onPressed: () {
             hapticFeedback();
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const NotificationScreen(isTenant: false)),
+              MaterialPageRoute(
+                builder: (context) => const NotificationScreen(isTenant: false),
+              ),
             ).then((_) => _updateCount());
           },
         ),
@@ -878,11 +951,18 @@ class _NotificationBellState extends State<_NotificationBell> {
             top: 4,
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+              decoration: const BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
               constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
               child: Text(
                 _unreadCount > 9 ? '9+' : '$_unreadCount',
-                style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
                 textAlign: TextAlign.center,
               ),
             ),
