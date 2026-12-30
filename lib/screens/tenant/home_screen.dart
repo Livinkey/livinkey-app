@@ -818,6 +818,39 @@ class _TenantAdsCarouselState extends State<_TenantAdsCarousel> {
   Timer? _slideTimer;
   int _index = 0;
 
+  // Fingers currently on the carousel. Sliding stays off while this is not empty.
+  final Set<int> _pointers = {};
+  Timer? _badgeTimer;
+  bool _paused = false;
+
+  void _hold(PointerDownEvent e) {
+    _pointers.add(e.pointer);
+    _slideTimer?.cancel();
+    // A short delay so a quick tap or swipe does not flash the badge.
+    _badgeTimer?.cancel();
+    _badgeTimer = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _paused = true);
+    });
+  }
+
+  void _release(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    if (_pointers.isNotEmpty || !mounted) return;
+    _badgeTimer?.cancel();
+    if (_paused) setState(() => _paused = false);
+    _startTimer(); // a full 4 seconds again after letting go
+  }
+
+  /// If the finger landed mid-slide, settle on the nearest ad so it is readable.
+  void _settle() {
+    if (!_controller.hasClients) return;
+    _controller.animateToPage(
+      (_controller.page ?? _index.toDouble()).round(),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
+  }
+
   /// Flatten all images across ads in order: ad1-img1, ad1-img2, ..., ad2-img1, ...
   List<_AdSlide> get _slides {
     final slides = <_AdSlide>[];
@@ -858,7 +891,7 @@ class _TenantAdsCarouselState extends State<_TenantAdsCarousel> {
   void _startTimer() {
     _slideTimer?.cancel();
     final slides = _slides;
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || _pointers.isNotEmpty) return;
     _slideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || !_controller.hasClients) return;
       final next = (_index + 1) % slides.length;
@@ -873,6 +906,7 @@ class _TenantAdsCarouselState extends State<_TenantAdsCarousel> {
   @override
   void dispose() {
     _slideTimer?.cancel();
+    _badgeTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -898,7 +932,11 @@ class _TenantAdsCarouselState extends State<_TenantAdsCarousel> {
           height: (MediaQuery.sizeOf(context).width * 0.68)
               .clamp(205.0, 320.0)
               .toDouble(),
-          child: PageView.builder(
+          child: Listener(
+            onPointerDown: _hold,
+            onPointerUp: _release,
+            onPointerCancel: _release,
+            child: PageView.builder(
             controller: _controller,
             itemCount: slides.length,
             onPageChanged: (i) => setState(() => _index = i),
@@ -909,8 +947,10 @@ class _TenantAdsCarouselState extends State<_TenantAdsCarousel> {
                 position: index,
                 total: slides.length,
                 onTap: slide.linkUrl.isNotEmpty ? () => _openLink(slide.linkUrl) : null,
+                onHold: _settle,
               );
             },
+          ),
           ),
         ),
         const SizedBox(height: 10),
@@ -930,6 +970,19 @@ class _TenantAdsCarouselState extends State<_TenantAdsCarousel> {
             ),
           ),
         ),
+        if (slides.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(_paused ? Icons.pause_circle_filled_rounded : Icons.touch_app_rounded,
+                  size: 15, color: _paused ? kLivinkeyGreen : Colors.white54),
+              const SizedBox(width: 6),
+              Text(_paused ? 'Paused. Lift your finger to continue' : 'Press and hold an ad to pause',
+                  style: TextStyle(color: _paused ? kLivinkeyGreen : Colors.white54, fontSize: 12)),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -951,12 +1004,14 @@ class _TenantAdSlideCard extends StatelessWidget {
   final int position;
   final int total;
   final VoidCallback? onTap;
+  final VoidCallback onHold;
 
   const _TenantAdSlideCard({
     required this.slide,
     required this.position,
     required this.total,
     this.onTap,
+    required this.onHold,
   });
 
   @override
@@ -971,6 +1026,7 @@ class _TenantAdSlideCard extends StatelessWidget {
 
         return GestureDetector(
           onTap: onTap,
+          onLongPress: onHold,
           child: Container(
             margin: const EdgeInsets.only(right: 8),
             decoration: BoxDecoration(

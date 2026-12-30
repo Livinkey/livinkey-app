@@ -18,6 +18,7 @@ import '../../services/app_events.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/common/snackbar_helper.dart';
 import '../../widgets/common/loading_indicator.dart';
+import '../../widgets/tenant/agreement_guide_card.dart';
 import '../common/notification_screen.dart';
 import 'tenant_screen.dart';
 
@@ -1103,6 +1104,18 @@ class _DocumentsScreenState extends State<DocumentsScreen>
                         ),
                       ],
                     ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  AgreementGuideCard(
+                    key: ValueKey(_hasDocument('agreement')),
+                    uploaded: _hasDocument('agreement'),
+                    onUpload: () {
+                      if (!_isUploading) {
+                        _pickAndUploadPdf({'label': 'Agreement', 'key': 'agreement'});
+                      }
+                    },
                   ),
 
                   const SizedBox(height: 14),
